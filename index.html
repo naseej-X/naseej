@@ -368,15 +368,11 @@ dialog::backdrop{background:rgba(25,18,16,.5)}
 @keyframes grow{from{transform:scaleY(0)}}
 
 /* ---------- ownership ---------- */
-#wm{position:fixed;inset:0;z-index:25;pointer-events:none;opacity:var(--wm-o,.06);background-repeat:repeat;background-size:300px 170px}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #wm{--wm-o:.09}}
-:root[data-theme="dark"] #wm{--wm-o:.09}
 .owner{max-width:720px;margin:44px auto 0;padding:16px 0 0;border-top:1px dashed var(--warp);text-align:center;font-size:.76rem;line-height:1.9;color:var(--muted)}
 .owner b{font-weight:600;color:var(--ink)}
 .about dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:.86rem}
 .about dt{color:var(--muted)}
 .about dd{margin:0}
-@media print{#wm{opacity:.14}}
 
 /* ---------- accounts ---------- */
 .auth .ob-title{margin-top:26px}
@@ -582,10 +578,45 @@ select.inp{appearance:auto}
 .toast.show{opacity:1;transform:none}
 @media (min-width:760px){.toast{bottom:28px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- responsive: tablet & desktop ---------- */
+.owner a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+@media (min-width:760px){
+  .top,.view,.owner{max-width:none}
+  .top{padding:16px 28px 2px}
+  .tabs{width:auto;margin:12px 28px 0}
+  .view{padding-inline:28px}
+  .today-main .hlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+  .today-main .h-txt{white-space:normal;overflow-wrap:anywhere}
+  .tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;align-items:start}
+  .tgrid > .tdone{grid-column:1 / -1}
+  .sums{gap:16px}
+  .fab{inset-inline-end:28px}
+}
+@media (min-width:1100px){
+  :root{--side:236px;--toph:66px}
+  .top{position:sticky;top:0;z-index:31;min-height:var(--toph);padding:8px 32px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .tabs{position:fixed;top:var(--toph);bottom:0;inset-inline-start:0;width:var(--side);margin:0;display:flex;flex-direction:column;gap:4px;padding:18px 14px;border:0;border-inline-end:1px solid var(--line);border-radius:0;background:var(--surface);overflow-y:auto}
+  .tab{flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:8px 14px;font-size:.98rem}
+  .tab span{overflow:visible}
+  .view{max-width:1640px;margin-inline:var(--side) 0;padding:6px 44px 64px}
+  .owner{margin-inline:auto}
+  .today{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:0 44px;align-items:start}
+  .today-side{position:sticky;top:calc(var(--toph) + 8px)}
+  .today-main{padding-top:14px}
+  .today-main .groups{margin-top:0}
+  .st-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;align-items:start}
+  .pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px;align-items:start}
+  .pf-col > .pf-data-h{margin-top:20px!important}
+  .tgrid{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+  .fab{inset-inline-end:44px}
+}
+@media (min-width:1640px){
+  .today-main .hlist{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
-<div id="wm" aria-hidden="true"></div>
 <div id="defs-host" aria-hidden="true"></div>
 <div id="app"></div>
 <dialog id="dlg-habit" class="dlg" aria-labelledby="hd-title"></dialog>
@@ -1330,12 +1361,13 @@ function viewToday() {
   const items = ordered.map(x => ({ id:x.id, color:x.color, f:fracOf(x, k) }))
     .concat(tasks.map(x => ({ id:'task-' + x.id, color:'kohl', f:x.d ? 1 : 0 })));
   const label = ds.n ? `نسيج ${isT ? 'اليوم' : 'هذا اليوم'}: ${ds.done} من ${ds.n} مكتملة` : 'نسيج فارغ';
-  let html = `<section class="hello"><button type="button" class="hello-av" data-act="profiles" data-fk="hello-av" aria-label="تبديل البروفايل">${avatarHtml(p.avatar, 'av-m')}</button><div><p class="greet">${greet}،</p><h1 class="name">${esc(p.name)}</h1></div></section>`;
+  let html = `<div class="today"><div class="today-side"><section class="hello"><button type="button" class="hello-av" data-act="profiles" data-fk="hello-av" aria-label="تبديل البروفايل">${avatarHtml(p.avatar, 'av-m')}</button><div><p class="greet">${greet}،</p><h1 class="name">${esc(p.name)}</h1></div></section>`;
   html += `<div class="dates"><span>${esc(fmtK(F_DAY, k))}</span>${hij ? `<span class="hijri">${esc(hij)}</span>` : ''}${isT ? '' : '<button type="button" class="back-today" data-act="go-today" data-fk="go-today">العودة إلى اليوم</button>'}</div>`;
   if (p.goal) html += `<p class="goal">«${esc(p.goal)}»</p>`;
   html += `<div class="band-wrap">${bandSvg(items, {complete, label})}${cap ? `<div class="band-cap"><strong>${cap}</strong><span>${Math.round(ds.ratio * 100)}٪</span></div>` : ''}</div>`;
   if (getSkin() === 'quest') html += questPanel();
   html += weekStrip(k);
+  html += '</div><div class="today-main">';
   if (!list.length) {
     html += `<div class="empty"><p>البداية بعادة واحدة صغيرة تكفي.</p><button type="button" class="btn btn-primary" data-act="add-habit">${SV.plus}إضافة عادة</button></div>`;
   } else if (!ds.sched.length) {
@@ -1346,31 +1378,7 @@ function viewToday() {
     html += `<div class="groups">${groups.map(g => `${heads ? `<h2 class="ghead">${g.nm}</h2>` : ''}<ul class="hlist">${g.items.map(x => habitRow(x, k)).join('')}</ul>`).join('')}</div>`;
   }
   if (list.length) html += `<div class="row-btns" style="margin-top:14px"><button type="button" class="btn btn-ghost btn-sm" data-act="go-manage" data-fk="go-manage">تعديل العادات أو إضافتها</button></div>`;
-  return html;
-}
-function tasksSection(k, ts) {
-  const isT = k === todayKey(), done = ts.filter(x => x.d).length;
-  return `<section class="tasks" aria-labelledby="tasks-h">
-    <div class="tasks-head"><h2 class="ghead" id="tasks-h">${isT ? 'مهام اليوم' : 'مهام هذا اليوم'}</h2>${ts.length ? `<span class="tasks-count">${done} من ${ts.length}</span>` : ''}</div>
-    ${ts.length ? `<ul class="tlist">${ts.map(x => `<li class="trow${x.d ? ' is-done' : ''}">
-      <button type="button" class="tchk" data-act="task-toggle" data-id="${x.id}" data-fk="tchk-${x.id}" aria-pressed="${!!x.d}" aria-label="${esc('إنجاز مهمة: ' + x.t)}">${SV.check}</button>
-      <span class="ttxt">${esc(x.t)}</span>
-      <button type="button" class="ibtn tdel" data-act="task-del" data-id="${x.id}" data-fk="tdel-${x.id}" aria-label="${esc('حذف مهمة: ' + x.t)}">${SV.close}</button></li>`).join('')}</ul>` : `<p class="note tasks-hint">مهام لهذا اليوم فقط، وتُحسب مع العادات في الإحصائيات.</p>`}
-    <div class="task-add"><input class="inp" id="task-new" data-fk="task-new" type="text" maxlength="120" autocomplete="off" placeholder="${isT ? 'مهمة جديدة لليوم…' : 'مهمة لهذا اليوم…'}" aria-label="مهمة جديدة" value="${esc(S.ui.taskDraft || '')}"><button type="button" class="btn btn-ghost" data-act="task-add" data-fk="task-add">${SV.plus}إضافة</button></div>
-  </section>`;
-}
-function addTask() {
-  const inp = $('#task-new');
-  const txt = String((inp ? inp.value : S.ui.taskDraft) || '').trim();
-  if (!txt) { if (inp) inp.focus(); return; }
-  const k = S.ui.day, ts = tasksOf(k).map(x => ({ ...x }));
-  if (ts.length >= 100) { toast('وصل عدد مهام هذا اليوم إلى الحد الأعلى'); return; }
-  ts.push({ id:'t_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3), t:txt.slice(0, 120), d:0 });
-  S.ui.taskDraft = '';
-  setTasks(k, ts);
-  render();
-  const i2 = $('#task-new');
-  if (i2) i2.focus({ preventScroll:true });
+  return html + '</div></div>';
 }
 function toggleTask(id, kk) {
   const k = kk || S.ui.day, before = dayStats(k);
@@ -1644,12 +1652,12 @@ function viewStats() {
   return `<section class="pane">
     <h1 class="h2">الإحصائيات</h1>
     <div class="chips" role="group" aria-label="عرض حسب العادة أو المهام" style="margin-top:12px"><button type="button" data-act="stat" data-v="all" data-fk="stat-all" aria-pressed="${!selH && !isTasks}">الكل</button>${anyT ? `<button type="button" data-act="stat" data-v="tasks" data-fk="stat-tasks" aria-pressed="${isTasks}"><span aria-hidden="true">📝</span>المهام</button>` : ''}${list.map(h => `<button type="button" data-act="stat" data-v="${h.id}" data-fk="stat-${h.id}" aria-pressed="${!!selH && selH.id === h.id}"><span aria-hidden="true">${esc(h.icon)}</span>${esc(h.name)}</button>`).join('')}</div>
-    ${perfSection(L, thread, T)}
+    <div class="st-grid"><div class="st-col">${perfSection(L, thread, T)}${weekdaySection(L, thread, T)}</div><div class="st-col">
     <div class="mnav"><button type="button" class="ibtn" data-act="m-prev" data-fk="m-prev" aria-label="الشهر السابق"${mk <= earliest ? ' disabled' : ''}>${SV.prev}</button><h2 class="h2">${esc(fmtMonth(mk))}</h2><button type="button" class="ibtn" data-act="m-next" data-fk="m-next" aria-label="الشهر التالي"${mk >= cur ? ' disabled' : ''}>${SV.next}</button></div>
     <div class="rug c-${thread}">${cells}</div>
     <div class="legend c-${thread}" aria-hidden="true"><span><svg viewBox="0 0 40 40">${dia(20, 20, 6, 'st-miss')}</svg>لم يُنجز</span><span><svg viewBox="0 0 40 40">${dia(20, 20, 10, 'th-fill')}</svg>إنجاز جزئي</span><span><svg viewBox="0 0 40 40">${dia(20, 20, 17, 'th-fill')}${dia(20, 20, 6, 'rc-eye')}</svg>يوم مكتمل</span></div>
     <div class="sums c-${thread}">${sums.map(([b, s, sub]) => `<div class="sum"><b>${b}</b><span>${s}</span>${sub ? `<span class="sum-sub">${sub}</span>` : ''}</div>`).join('')}</div>
-    ${weekdaySection(L, thread, T)}
+    </div></div>
     ${list.length ? `<h2 class="h3">تفاصيل العادات</h2>
     <table class="htable"><caption class="sr-only">السلسلة الحالية وأفضل سلسلة ونسبة الإنجاز في آخر 30 يوماً لكل عادة</caption>
       <colgroup><col><col class="c-num"><col class="c-num"><col class="c-pc"></colgroup>
@@ -1668,10 +1676,12 @@ function viewProfile() {
   const theme = getTheme();
   return `<section class="pane">
     <h1 class="h2">البروفايل</h1>
+    <div class="pf-grid"><div class="pf-col">
     <div class="pf-id">${avatarHtml(d.avatar, 'av-l')}<div><p class="pf-name" id="pf-preview">${esc(d.name || 'بلا اسم')}</p><p class="muted" id="pf-types">${esc(typesLabel(d.types))}</p></div></div>
     <div class="pf-switch"><p>${profilesCountText(profilesList().length)} ${S.sync.mode === 'cloud' ? 'في حسابك' : 'على هذا المتصفح'}</p><button type="button" class="btn btn-ghost btn-sm" data-act="profiles" data-fk="pf-switch">${SV.users}تبديل أو إضافة بروفايل</button></div>
     ${viewHabits()}
-    <h3 class="h3" style="margin-top:34px">بيانات البروفايل</h3>
+    </div><div class="pf-col">
+    <h3 class="h3 pf-data-h" style="margin-top:34px">بيانات البروفايل</h3>
     <label class="field"><span class="lbl">الاسم</span><input class="inp" id="pf-name" data-fk="pf-name" type="text" maxlength="40" autocomplete="nickname" value="${esc(d.name)}"></label>
     <div class="field"><span class="lbl">الصورة</span>${avatarPicker(d.avatar, 'pf')}</div>
     <div class="section"><h3>البروفايل المناسب لك</h3><p class="note" style="margin-bottom:10px">يمكن اختيار أكثر من نوع لنفس البروفايل، وكل نوع يقترح عاداته.</p>
@@ -1690,8 +1700,9 @@ function viewProfile() {
     <div class="section"><h3>حفظ البيانات</h3><p class="note">${storageNote()}</p>
       <div class="row-btns"><button type="button" class="btn btn-ghost btn-sm" data-act="export" data-fk="export">${SV.download}تنزيل نسخة احتياطية</button><button type="button" class="btn btn-ghost btn-sm" data-act="import" data-fk="import">${SV.upload}استعادة من نسخة احتياطية</button></div>
     </div>
-    <div class="section about"><h3>حول الموقع</h3><dl><dt>الموقع</dt><dd>نسيج لتتبّع العادات، الإصدار 1.1</dd><dt>المالك</dt><dd><bdi>${esc(OWNER_NAME)}</bdi></dd><dt>الحقوق</dt><dd>© ${OWNER_YEAR} جميع الحقوق محفوظة</dd><dt>معرّف الملكية</dt><dd><bdi dir="ltr">${OWNERSHIP_ID}</bdi></dd></dl></div>
+    <div class="section about"><h3>حول الموقع</h3><dl><dt>الموقع</dt><dd>نسيج لتتبّع العادات، الإصدار 1.2</dd><dt>الخصوصية</dt><dd><a href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></dd></dl></div>
     <div class="danger"><button type="button" class="btn btn-danger btn-sm" data-act="del-profile" data-fk="del-profile">حذف هذا البروفايل</button>${FB.user ? '<button type="button" class="btn btn-danger btn-sm" data-act="del-account" data-fk="del-account">حذف الحساب</button>' : ''}</div>
+    </div></div>
   </section>`;
 }
 function updateSaveBar() {
@@ -1742,20 +1753,7 @@ function viewOnboarding() {
 }
 
 /* ================= ownership mark ================= */
-const ownerFooter = () => `<footer class="owner">© ${OWNER_YEAR} <bdi><b>${esc(OWNER_NAME)}</b></bdi>. جميع الحقوق محفوظة.<br>نسيج لتتبّع العادات</footer>`;
-function applyWatermark() {
-  const el = document.getElementById('wm');
-  if (!el) return;
-  const ar = /[؀-ۿ]/.test(OWNER_NAME);
-  const raw = ar ? '© ' + OWNER_NAME + ' ' + OWNER_YEAR : '© ' + OWNER_YEAR + ' ' + OWNER_NAME;
-  const tw = raw.length * 9;
-  const W = Math.max(300, Math.round(tw * 0.93 * 2 + 80)), H = Math.max(170, Math.round((tw * 0.375 + 16) * 2 + 60));
-  const t = esc(raw);
-  const txt = (x, y) => `<text x="${x}" y="${y}" text-anchor="middle" direction="${ar ? 'rtl' : 'ltr'}" transform="rotate(-22 ${x} ${y})" font-family="Tahoma, 'Segoe UI', 'Geeza Pro', Arial, sans-serif" font-size="15" font-weight="700" fill="#6F625A">${t}</text>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${txt(Math.round(W / 4), Math.round(H / 4) + 6)}${txt(Math.round(3 * W / 4), Math.round(3 * H / 4) + 6)}</svg>`;
-  el.style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
-  el.style.backgroundSize = `${W}px ${H}px`;
-}
+const ownerFooter = () => `<footer class="owner">© ${OWNER_YEAR} <bdi><b>${esc(OWNER_NAME)}</b></bdi>. جميع الحقوق محفوظة.<br>نسيج لتتبّع العادات · <a href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></footer>`;
 
 /* ================= sign-in screen ================= */
 function viewAuth() {
@@ -1825,6 +1823,7 @@ function viewTasks() {
     <p class="note">كل مهمة تخص يوماً واحداً، وتُحسب مع العادات في نسيج ذلك اليوم وفي الإحصائيات.</p>
     <div class="tq-add"><input class="inp" id="tq-new" data-fk="tq-new" type="text" maxlength="120" autocomplete="off" placeholder="مهمة جديدة…" aria-label="مهمة جديدة" value="${esc(S.ui.tqDraft || '')}"><input class="inp tq-date" id="tq-date" data-fk="tq-date" type="date" aria-label="تاريخ المهمة" value="${qd}"><button type="button" class="btn btn-primary" data-act="tq-add" data-fk="tq-add">${SV.plus}إضافة</button></div>
     <div class="seg seg--sm tq-when" role="group" aria-label="اختيار سريع للتاريخ">${when.map(([k, n]) => `<button type="button" data-act="tq-when" data-k="${k}" data-fk="tqw-${k}" aria-pressed="${qd === k}">${n}</button>`).join('')}</div>`;
+  html += '<div class="tgrid">';
   if (late.length) html += `<div class="tsec"><h2 class="ghead is-late">متأخرة (${late.length})</h2><ul class="tlist">${late.map(x => tqRow(x, { late:true, date:true })).join('')}</ul></div>`;
   html += `<div class="tsec"><div class="tasks-head"><h2 class="ghead">اليوم</h2>${today.length ? `<span class="tasks-count">${tDone} من ${today.length}</span>` : ''}</div>${today.length ? `<ul class="tlist">${today.map(x => tqRow(x)).join('')}</ul>` : '<p class="note tasks-hint">لا مهام لليوم بعد.</p>'}</div>`;
   if (up.length) {
@@ -1832,7 +1831,7 @@ function viewTasks() {
     html += `<div class="tsec"><h2 class="ghead">القادمة</h2>${days.map(k => `<p class="tsub">${esc(k === addDays(t, 1) ? 'غداً، ' + fmtK(F_DATE, k) : fmtK(F_DAY, k))}</p><ul class="tlist">${up.filter(x => x.k === k).map(x => tqRow(x)).join('')}</ul>`).join('')}</div>`;
   }
   if (done.length) html += `<details class="tsec tdone"><summary>منجزة في آخر 7 أيام (${done.length})</summary><ul class="tlist">${done.map(x => tqRow(x, { date:true })).join('')}</ul></details>`;
-  return html + '</section>';
+  return html + '</div></section>';
 }
 function tqAdd() {
   const t = todayKey(), inp = $('#tq-new'), di = $('#tq-date');
@@ -2665,7 +2664,6 @@ document.addEventListener('click', e => {
     case 'tab': S.ui.tab = v; render(); window.scrollTo(0, 0); break;
     case 'day': if (el.dataset.k) { S.ui.day = el.dataset.k; S.ui.follow = S.ui.day === todayKey(); render(); } break;
     case 'note': { const ns = S.ui.notes || (S.ui.notes = {}); ns[el.dataset.id] = !ns[el.dataset.id]; render(); break; }
-    case 'task-add': addTask(); break;
     case 'go-manage': S.ui.tab = 'profile'; render(); { const m = document.getElementById('habits-manage'); if (m) m.scrollIntoView({ block:'start' }); } break;
     case 'task-move': moveTask(el.dataset.id, el.dataset.k); break;
     case 'tq-add': tqAdd(); break;
@@ -2770,7 +2768,6 @@ document.addEventListener('input', e => {
   else if (id === 'hd-target' && HD) HD.h.target = t.value;
   else if (id === 'hd-note' && HD) HD.h.note = t.value;
   else if (id === 'hd-remind' && HD) HD.h.remind = RM_RE.test(t.value) ? t.value : '';
-  else if (id === 'task-new') S.ui.taskDraft = t.value;
   else if (id === 'tq-new') S.ui.tqDraft = t.value;
   else if (id === 'tq-date') { if (KEY_RE.test(t.value)) S.ui.tqDate = t.value; }
   else if (id === 'ev-title' && ED) { ED.h.title = t.value; const er = $('#ev-err'); if (er) er.textContent = ''; }
@@ -2807,7 +2804,6 @@ document.addEventListener('keydown', e => {
   const id = e.target && e.target.id;
   if (id === 'au-email' || id === 'au-pass') { e.preventDefault(); authSubmit(); }
   else if (id === 'hd-name' || id === 'hd-target' || id === 'hd-unit') { e.preventDefault(); saveHabit(); }
-  else if (id === 'task-new') { e.preventDefault(); addTask(); }
   else if (id === 'tq-new') { e.preventDefault(); tqAdd(); }
   else if ((id === 'ev-title' || id === 'ev-place') && ED) { e.preventDefault(); saveEvent(); }
   else if (id === 'ob-name') { e.preventDefault(); obNext(); }
@@ -3056,7 +3052,6 @@ function connect() {
 applyTheme(getTheme());
 applySkin(getSkin());
 if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
-applyWatermark();
 try { console.info('%cنسيج', 'font-weight:700;font-size:14px;color:#A8292B', `\n© ${OWNER_YEAR} ${OWNER_NAME}. جميع الحقوق محفوظة.\nمعرّف الملكية: ${OWNERSHIP_ID}`); } catch (e) {}
 buildDefs();
 render();
