@@ -1346,7 +1346,6 @@ function viewToday() {
     html += `<div class="groups">${groups.map(g => `${heads ? `<h2 class="ghead">${g.nm}</h2>` : ''}<ul class="hlist">${g.items.map(x => habitRow(x, k)).join('')}</ul>`).join('')}</div>`;
   }
   if (list.length) html += `<div class="row-btns" style="margin-top:14px"><button type="button" class="btn btn-ghost btn-sm" data-act="go-manage" data-fk="go-manage">تعديل العادات أو إضافتها</button></div>`;
-  html += tasksSection(k, tasks);
   return html;
 }
 function tasksSection(k, ts) {
