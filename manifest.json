@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "نسيج | تتبّع العادات",
+  "short_name": "نسيج",
+  "description": "تتبّع عاداتك ومهامك وأهدافك اليومية.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F3F0",
+  "theme_color": "#F5F3F0",
+  "categories": ["productivity", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
