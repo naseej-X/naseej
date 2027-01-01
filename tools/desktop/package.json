@@ -1,7 +1,7 @@
 {
   "name": "naseej-desktop",
   "productName": "Naseej",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "private": true,
   "description": "Naseej habit tracker",
   "author": "Abdullah HUDHUD",
@@ -22,8 +22,8 @@
       "main.js",
       "preload.js",
       "offline.html",
-      "!node_modules/koffi/{src,doc,vendor,build,lib/native}",
-      "!**/*.lib"
+      "!node_modules/koffi/{doc,vendor,build}",
+      "!**/*.{lib,cc,hh,inc,asm,S}"
     ],
     "electronLanguages": [
       "ar",
