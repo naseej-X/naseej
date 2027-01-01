@@ -35,7 +35,7 @@
 | `desktop.html` و`tools/desktop/` | برنامج ويندوز ودخوله بحساب Google |
 | `tools/windows/` | نسخة ويندوز الصغيرة |
 | `tools/assistant-mail.gs` | الرسالة اليومية للجمل اللي ما فهمها المساعد |
-| `functions/` | الخدمة اللي ترسل التذكيرات ونسيج مقفل، و`setup.sh` يركّبها |
+| `tools/reminders.gs` و`reminders.json` | الخدمة اللي ترسل التذكيرات ونسيج مقفل، تتركّب في Google Apps Script |
 | `tools/stamp.js` | يحدّث قائمة الملفات وبصماتها |
 | `tests/` | الاختبارات |
 

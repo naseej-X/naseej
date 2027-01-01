@@ -1,9 +1,9 @@
 'use strict';
 /* ================= reminders while Naseej is closed =================
    This device works out the reminders of the coming two weeks and leaves them in the account (users/{uid}/data/push).
-   A small service (functions/) reads what is due every minute and asks the browser's own notification service to show it.
+   A small service (tools/reminders.gs) reads what is due every minute and asks the browser's own notification service to show it.
    Needs an account; a guest's reminders still arrive only while Naseej is open.
-   The key is the public half, made by functions/setup.sh. While it is empty all of this is off. */
+   The key is the public half, made by setup() in tools/reminders.gs. While it is empty all of this is off. */
 let PUSH_KEY = '';
 const PUSH_LS = 'naseej.push', PUSH_DAYS = 14, PUSH_MAX = 400;
 let pushT = 0, pushBusy = null, pushAgain = false, pushOffNow = false, pushBad = false;

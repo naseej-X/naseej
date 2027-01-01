@@ -1,6 +1,12 @@
 {
   "name": "naseej-tests",
   "private": true,
-  "scripts": { "test": "node run.js" },
-  "devDependencies": { "playwright": "1.63.0" }
+  "scripts": {
+    "test": "node run.js"
+  },
+  "devDependencies": {
+    "http_ece": "^1.2.1",
+    "playwright": "1.63.0",
+    "web-push": "^4.0.0"
+  }
 }
