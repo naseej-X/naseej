@@ -63,7 +63,8 @@ let db = null;
 async function remind(req, res) {
   try {
     const k = JSON.parse(process.env.PUSH_KEYS);
-    db = db || new Firestore();
+    /* the data is in Naseej's project, the service in one of its own */
+    db = db || new Firestore({ projectId:process.env.DATA_PROJECT });
     const sum = await run(db, (sub, body) => webpush.sendNotification(sub, body, { TTL:1800, urgency:'high', timeout:10000, vapidDetails:{ subject:'mailto:naseej.habits@gmail.com', publicKey:k.pub, privateKey:k.priv } }));
     if (sum.people) console.log(JSON.stringify(sum));
     res.status(200).send('ok');
