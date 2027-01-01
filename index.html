@@ -6195,7 +6195,7 @@ const ISO = (() => {
   const Q = (x, y, z) => [CX + (x - y) * .866 * S0, CY + (x + y) * .5 * S0 - z * S0];
   const P = (x, y, z) => { const q = Q(x, y, z); return q[0].toFixed(1) + ' ' + q[1].toFixed(1); };
   const pl = (a, f, e) => `<path d="M${a.map(q => P(...q)).join('L')}z" fill="${f}"${e || ''}/>`;
-  const shade = (c, k) => { const n = parseInt(c.slice(1), 16); return '#' + [16, 8, 0].map(b => Math.max(0, Math.min(255, Math.round((n >> b & 255) * k))).toString(16).padStart(2, '0')).join(''); };
+  const shade = (c, k) => { const n = parseInt(c.length === 4 ? c.slice(1).replace(/./g, '$&$&') : c.slice(1), 16); return '#' + [16, 8, 0].map(b => Math.max(0, Math.min(255, Math.round((n >> b & 255) * k))).toString(16).padStart(2, '0')).join(''); };
   const tb = (x, y, z, w, d, h, t, c) => pl([[x + t, y + t, z + h], [x + w - t, y + t, z + h], [x + w - t, y + d - t, z + h], [x + t, y + d - t, z + h]], shade(c, 1.1)) + pl([[x, y + d, z], [x + w, y + d, z], [x + w - t, y + d - t, z + h], [x + t, y + d - t, z + h]], c) + pl([[x + w, y, z], [x + w, y + d, z], [x + w - t, y + d - t, z + h], [x + w - t, y + t, z + h]], shade(c, .76));
   const box = (x, y, z, w, d, h, c) => tb(x, y, z, w, d, h, 0, c);
   const fL = (x, y, w, z, h, c) => pl([[x, y, z], [x + w, y, z], [x + w, y, z + h], [x, y, z + h]], c);
