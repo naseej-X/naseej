@@ -133,6 +133,8 @@ function okSub(s) {
 }
 
 /* ================= الإشعار مشفّر (RFC 8291 و8188) وموقّع (RFC 8292) ================= */
+/* محرر Google لا يقبل كتابة 8n، فالأرقام الكبيرة تُعرّف هنا */
+const n0 = BigInt(0), n1 = BigInt(1), n2 = BigInt(2), n3 = BigInt(3), n4 = BigInt(4), n8 = BigInt(8), n40 = BigInt(40), n96 = BigInt(96), n120 = BigInt(120), n127 = BigInt(127), n192 = BigInt(192), n224 = BigInt(224), n0xe1 = BigInt(0xe1), n255 = BigInt(255), n256 = BigInt(256);
 let ME = null, SIGNED = {}, EPH = null;
 function request(s, text, now) {
   if (!ME) { const P = PropertiesService.getScriptProperties(); ME = { d:big(unb64(P.getProperty('priv'))), pub:P.getProperty('pub') }; }
@@ -153,13 +155,13 @@ function utf8(s) { const o = []; for (const ch of unescape(encodeURIComponent(s.
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function b64(a) { let s = ''; for (let i = 0; i < a.length; i += 3) { const n = a[i] << 16 | (a[i + 1] || 0) << 8 | (a[i + 2] || 0); s += B64[n >> 18] + B64[n >> 12 & 63] + (i + 1 < a.length ? B64[n >> 6 & 63] : '') + (i + 2 < a.length ? B64[n & 63] : ''); } return s; }
 function unb64(s) { const o = []; let n = 0, b = 0; for (const c of s) { n = (n << 6 | B64.indexOf(c)) & 0xffffff; b += 6; if (b >= 8) { b -= 8; o.push(n >> b & 255); } } return o; }
-const big = a => a.reduce((n, x) => n << 8n | BigInt(x), 0n);
-function bytes(n) { const o = new Array(32); for (let i = 31; i >= 0; i--) { o[i] = Number(n & 255n); n >>= 8n; } return o; }
+const big = a => a.reduce((n, x) => n << n8 | BigInt(x), n0);
+function bytes(n) { const o = new Array(32); for (let i = 31; i >= 0; i--) { o[i] = Number(n & n255); n >>= n8; } return o; }
 /* معرّفات UUID من مولّد آمن عند Google، مخلوطة */
 const random = n => sha(utf8([1, 2, 3, 4].map(() => Utilities.getUuid()).join(''))).slice(0, n);
 
 const K256 = [], H256 = [];
-(() => { const fr = (x, r) => { const v = BigInt(x) << BigInt(32 * r); let lo = 0n, hi = 1n << 40n; while (hi - lo > 1n) { const m = (lo + hi) / 2n; if (m ** BigInt(r) <= v) lo = m; else hi = m; } return Number(lo & 0xffffffffn) | 0; };
+(() => { const fr = (x, r) => { const v = BigInt(x) << BigInt(32 * r); let lo = n0, hi = n1 << n40; while (hi - lo > n1) { const m = (lo + hi) / n2; if ((r === 2 ? m * m : m * m * m) <= v) lo = m; else hi = m; } return Number(lo & BigInt('0xffffffff')) | 0; };
   for (let p = 2; K256.length < 64; p++) { let ok = true; for (let d = 2; d * d <= p; d++) if (p % d === 0) { ok = false; break; } if (!ok) continue; if (H256.length < 8) H256.push(fr(p, 2)); K256.push(fr(p, 3)); } })();
 function sha(m) {
   const h = H256.slice(), l = m.length, d = m.concat([128]); while (d.length % 64 !== 56) d.push(0);
@@ -181,20 +183,20 @@ function hmac(k, m) { if (k.length > 64) k = sha(k); k = k.concat(new Array(64 -
 const hkdf = (salt, ikm, info, n) => hmac(hmac(salt, ikm), info.concat([1])).slice(0, n);
 
 /* منحنى P-256 */
-const P = (1n << 256n) - (1n << 224n) + (1n << 192n) + (1n << 96n) - 1n, N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n, B = 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn;
-const G = [0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n, 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n];
-const mod = (a, m) => { a %= m; return a < 0n ? a + m : a; };
-function inv(a, m) { let [x, y, u, v] = [mod(a, m), m, 1n, 0n]; while (x > 1n) { const q = y / x; [x, y, u, v] = [y - q * x, x, v - q * u, u]; } return mod(u, m); }
-function dbl([X, Y, Z]) { if (!Z) return [X, Y, Z]; const d = mod(Z * Z, P), g = mod(Y * Y, P), b = mod(X * g, P), a = mod(3n * (X - d) * (X + d), P), x = mod(a * a - 8n * b, P); return [x, mod(a * (4n * b - x) - 8n * g * g, P), mod(2n * Y * Z, P)]; }
+const P = (n1 << n256) - (n1 << n224) + (n1 << n192) + (n1 << n96) - n1, N = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'), B = BigInt('0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b');
+const G = [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')];
+const mod = (a, m) => { a %= m; return a < n0 ? a + m : a; };
+function inv(a, m) { let [x, y, u, v] = [mod(a, m), m, n1, n0]; while (x > n1) { const q = y / x; [x, y, u, v] = [y - q * x, x, v - q * u, u]; } return mod(u, m); }
+function dbl([X, Y, Z]) { if (!Z) return [X, Y, Z]; const d = mod(Z * Z, P), g = mod(Y * Y, P), b = mod(X * g, P), a = mod(n3 * (X - d) * (X + d), P), x = mod(a * a - n8 * b, P); return [x, mod(a * (n4 * b - x) - n8 * g * g, P), mod(n2 * Y * Z, P)]; }
 function add(A, C) {
   if (!A[2]) return C; if (!C[2]) return A;
   const a = mod(A[2] * A[2], P), c = mod(C[2] * C[2], P), u = mod(A[0] * c, P), v = mod(C[0] * a, P), s = mod(A[1] * c * C[2], P), t = mod(C[1] * a * A[2], P), h = mod(v - u, P), r = mod(t - s, P);
-  if (!h) return r ? [1n, 1n, 0n] : dbl(A);
-  const h2 = mod(h * h, P), h3 = mod(h2 * h, P), w = mod(u * h2, P), x = mod(r * r - h3 - 2n * w, P);
+  if (!h) return r ? [n1, n1, n0] : dbl(A);
+  const h2 = mod(h * h, P), h3 = mod(h2 * h, P), w = mod(u * h2, P), x = mod(r * r - h3 - n2 * w, P);
   return [x, mod(r * (w - x) - s * h3, P), mod(h * A[2] * C[2], P)];
 }
-function mul(k, [x, y]) { let R = [1n, 1n, 0n]; const Q = [x, y, 1n]; for (let i = 255n; i >= 0n; i--) { R = dbl(R); const T = add(R, Q); if (k >> i & 1n) R = T; } const z = inv(R[2], P), z2 = mod(z * z, P); return [mod(R[0] * z2, P), mod(R[1] * z2 * z, P)]; }
-function point(a) { const x = big(a.slice(1, 33)), y = big(a.slice(33)); if (a.length !== 65 || a[0] !== 4 || x >= P || y >= P || mod(y * y - x * x * x + 3n * x - B, P)) throw new Error('not a point'); return [x, y]; }
+function mul(k, [x, y]) { let R = [n1, n1, n0]; const Q = [x, y, n1]; for (let i = n255; i >= n0; i--) { R = dbl(R); const T = add(R, Q); if (k >> i & n1) R = T; } const z = inv(R[2], P), z2 = mod(z * z, P); return [mod(R[0] * z2, P), mod(R[1] * z2 * z, P)]; }
+function point(a) { const x = big(a.slice(1, 33)), y = big(a.slice(33)); if (a.length !== 65 || a[0] !== 4 || x >= P || y >= P || mod(y * y - x * x * x + n3 * x - B, P)) throw new Error('not a point'); return [x, y]; }
 function newKey() { let d; do d = big(random(32)); while (!d || d >= N); const q = mul(d, G); return { d:bytes(d), q:[4].concat(bytes(q[0]), bytes(q[1])) }; }
 function sign(m, d) { const z = big(sha(m)); for (;;) { const k = big(random(32)); if (!k || k >= N) continue; const r = mod(mul(k, G)[0], N), s = mod(inv(k, N) * (z + r * d), N); if (r && s) return bytes(r).concat(bytes(s)); } }
 
@@ -211,11 +213,11 @@ function aes(w, b) {
   return s;
 }
 function gcm(key, iv, text) {
-  const w = aesKey(key), H = big16(aes(w, new Array(16).fill(0))), ctr = n => aes(w, iv.concat([n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255])), R = 0xe1n << 120n;
+  const w = aesKey(key), H = big16(aes(w, new Array(16).fill(0))), ctr = n => aes(w, iv.concat([n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255])), R = n0xe1 << n120;
   const out = []; for (let i = 0; i < text.length; i += 16) { const k = ctr(2 + i / 16); text.slice(i, i + 16).forEach((x, j) => out.push(x ^ k[j])); }
-  const gm = x => { let z = 0n, v = H; for (let i = 127n; i >= 0n; i--) { if (x >> i & 1n) z ^= v; v = v & 1n ? v >> 1n ^ R : v >> 1n; } return z; };
-  let y = 0n; for (let i = 0; i < out.length; i += 16) { const b = out.slice(i, i + 16); while (b.length < 16) b.push(0); y = gm(y ^ big16(b)); }
-  y = gm(y ^ BigInt(out.length * 8)); const t = y ^ big16(ctr(1)), tag = []; for (let i = 120n; i >= 0n; i -= 8n) tag.push(Number(t >> i & 255n));
+  const gm = x => { let z = n0, v = H; for (let i = n127; i >= n0; i--) { if (x >> i & n1) z ^= v; v = v & n1 ? v >> n1 ^ R : v >> n1; } return z; };
+  let y = n0; for (let i = 0; i < out.length; i += 16) { const b = out.slice(i, i + 16); while (b.length < 16) b.push(0); y = gm(y ^ big16(b)); }
+  y = gm(y ^ BigInt(out.length * 8)); const t = y ^ big16(ctr(1)), tag = []; for (let i = n120; i >= n0; i -= n8) tag.push(Number(t >> i & n255));
   return out.concat(tag);
 }
 const big16 = big;

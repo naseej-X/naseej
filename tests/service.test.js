@@ -21,7 +21,10 @@ if (!process.env.FS_JAR) { console.log('service: not run, FS_JAR is not set'); p
     ScriptApp:{ getOAuthToken:() => 'owner', getProjectTriggers:() => trig.slice(), deleteTrigger:t => trig.splice(trig.indexOf(t), 1), newTrigger:f => ({ timeBased:() => ({ everyMinutes:n => ({ create:() => trig.push({ n, getHandlerFunction:() => f }) }) }) }) },
     PropertiesService:{ getScriptProperties:() => ({ getProperty:k => props[k] || null, setProperties:o => Object.assign(props, o) }) }, CacheService:{ getScriptCache:() => ({ get:k => cache[k] || null, put:(k, v) => { cache[k] = v; } }) },
     LockService:{ getScriptLock:() => ({ tryLock:() => free, releaseLock() {} }) }, Utilities:{ getUuid:() => crypto.randomUUID() } });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'tools', 'reminders.gs'), 'utf8'), g);
+  const code = fs.readFileSync(path.join(__dirname, '..', 'tools', 'reminders.gs'), 'utf8');
+  /* Google's editor refuses newer syntax (8n, a?.b, a ?? b) */
+  T('Google can read the code', (() => { try { require('acorn').parse(code, { ecmaVersion:2019 }); return true; } catch (e) { return e.message; } })() === true);
+  vm.runInContext(code, g);
   const G = s => vm.runInContext(s, g), call = (f, ...a) => { g.__a = a; return G(`${f}(...__a)`); }, same = (a, b) => JSON.stringify([...a]) === JSON.stringify([...b]);
 
   /* ----- the arithmetic, against Node's own ----- */
