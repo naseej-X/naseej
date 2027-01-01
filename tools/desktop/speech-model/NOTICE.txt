@@ -1,0 +1,4 @@
+Speech to text in this program:
+- Model: NVIDIA Nemotron 3.5 ASR Streaming 0.6B, https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b
+  Converted to ONNX (int8) by the sherpa-onnx project. Licensed by NVIDIA Corporation under the terms on that page.
+- Engine: sherpa-onnx, https://github.com/k2-fsa/sherpa-onnx, Apache License 2.0

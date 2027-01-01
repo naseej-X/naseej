@@ -1,13 +1,13 @@
 {
   "name": "naseej-desktop",
   "productName": "Naseej",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "private": true,
   "description": "Naseej habit tracker",
   "author": "Abdullah HUDHUD",
   "main": "main.js",
   "scripts": {
-    "setup": "npm ci --os=win32 --cpu=x64 --ignore-scripts",
+    "setup": "npm ci --os=win32 --cpu=x64 --ignore-scripts && sh get-model.sh",
     "dist": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
@@ -22,8 +22,7 @@
       "main.js",
       "preload.js",
       "offline.html",
-      "!node_modules/koffi/{doc,vendor,build}",
-      "!**/*.{lib,cc,hh,inc,asm,S}"
+      "speech.js"
     ],
     "electronLanguages": [
       "ar",
@@ -47,9 +46,15 @@
       "onlyLoadAppFromAsar": true,
       "enableEmbeddedAsarIntegrityValidation": true
     },
-    "npmRebuild": false
+    "npmRebuild": false,
+    "extraResources": [
+      {
+        "from": "speech-model",
+        "to": "speech-model"
+      }
+    ]
   },
   "dependencies": {
-    "koffi": "3.6.0"
+    "sherpa-onnx-node": "2.0.4"
   }
 }

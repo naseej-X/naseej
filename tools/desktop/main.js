@@ -1,5 +1,5 @@
 /* Naseej for Windows: the site in a window of its own. */
-const { app, BrowserWindow, Menu, ipcMain, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, session, shell, utilityProcess } = require('electron');
 const http = require('http'), crypto = require('crypto'), path = require('path');
 const ORIGIN = 'https://naseej-x.github.io', SITE = ORIGIN + '/naseej/';
 const ours = u => { try { const x = new URL(u); return x.origin === ORIGIN && x.pathname.startsWith('/naseej/'); } catch (e) { return false; } };
@@ -37,19 +37,22 @@ function googleSignIn(lang) {
   });
 }
 
-/* Opens Windows' own voice typing by pressing Win+H, the only way Windows offers. Nothing else can be pressed from the site. */
-let SendInput = null;
-function dictate() {
-  if (process.platform !== 'win32' || !win || !win.isFocused()) return false;
-  if (!SendInput) SendInput = require('koffi').load('user32.dll').func('uint32_t __stdcall SendInput(uint32_t n, void *inputs, int size)');
-  win.webContents.focus();
-  const SIZE = 40, EXT = 1, UP = 2, WIN = [0x5B, 0x5B, EXT], H = [0x48, 0x23, 0];
-  const b = Buffer.alloc(SIZE * 4);
-  [[WIN, 0], [H, 0], [H, UP], [WIN, UP]].forEach(([[vk, scan, fl], up], i) => {
-    const o = i * SIZE;
-    b.writeUInt32LE(1, o); b.writeUInt16LE(vk, o + 8); b.writeUInt16LE(scan, o + 10); b.writeUInt32LE(fl | up, o + 12);
-  });
-  return SendInput(4, b, SIZE) === 4;
+/* ----- speech: the page's microphone goes to speech.js, the words come back. Nothing leaves the computer. ----- */
+let sp = null, mic = false, idle = null;
+function speech() {
+  if (sp) return sp;
+  const p = sp = utilityProcess.fork(path.join(__dirname, 'speech.js'), [], { cwd:app.isPackaged ? path.join(process.resourcesPath, 'speech-model') : path.join(__dirname, 'speech-model'), serviceName:'Naseej speech' });
+  p.on('message', m => { if (win) win.webContents.send('speech', m); });
+  p.on('exit', () => { if (sp === p) { sp = null; if (win && p.last) win.webContents.send('speech', { id:p.last, type:'error', error:'failed' }); } });
+  return p;
+}
+function speechIpc() {
+  const from = e => e.senderFrame && !e.senderFrame.parent && ours(e.senderFrame.url);
+  ipcMain.handle('speech-start', (e, id, lang) => { if (!from(e)) throw new Error('not allowed'); clearTimeout(idle); mic = true; const p = speech(); p.last = id; p.postMessage({ type:'start', id, lang }); });
+  ipcMain.on('speech-audio', (e, id, samples) => { if (mic && sp && from(e) && samples instanceof Float32Array) sp.postMessage({ type:'audio', id, samples }); });
+  for (const t of ['stop', 'abort']) ipcMain.on('speech-' + t, (e, id) => { if (sp && from(e)) sp.postMessage({ type:t, id }); });
+  /* the model takes about a gigabyte of memory, so it is let go after three quiet minutes */
+  ipcMain.on('speech-off', e => { if (!from(e)) return; mic = false; if (sp) sp.last = 0; clearTimeout(idle); idle = setTimeout(() => { if (sp) { const p = sp; sp = null; p.kill(); } }, 180000); });
 }
 
 function open() {
@@ -72,10 +75,10 @@ else {
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(() => {
     const may = new Set(['notifications', 'clipboard-sanitized-write']);
-    session.defaultSession.setPermissionRequestHandler((w, p, cb, d) => cb(may.has(p) && ours(d.requestingUrl || '')));
-    session.defaultSession.setPermissionCheckHandler((w, p, origin) => may.has(p) && origin.replace(/\/$/, '') === ORIGIN);
+    session.defaultSession.setPermissionRequestHandler((w, p, cb, d) => cb(ours(d.requestingUrl || '') && (may.has(p) || p === 'media' && mic && (d.mediaTypes || []).join() === 'audio')));
+    session.defaultSession.setPermissionCheckHandler((w, p, origin, d) => origin.replace(/\/$/, '') === ORIGIN && (may.has(p) || p === 'media' && mic && d.mediaType === 'audio'));
     ipcMain.handle('google-sign-in', (e, lang) => { if (!e.senderFrame || e.senderFrame.parent || !ours(e.senderFrame.url)) throw new Error('not allowed'); return googleSignIn(lang); });
-    ipcMain.handle('dictate', e => { if (!e.senderFrame || e.senderFrame.parent || !ours(e.senderFrame.url)) throw new Error('not allowed'); return dictate(); });
+    speechIpc();
     Menu.setApplicationMenu(Menu.buildFromTemplate([{ label:'نسيج', submenu:[{ role:'reload', label:'تحديث' }, { role:'zoomIn', label:'تكبير', accelerator:'CmdOrCtrl+=' }, { role:'zoomOut', label:'تصغير' }, { role:'resetZoom', label:'الحجم العادي' }, { role:'togglefullscreen', label:'ملء الشاشة' }, { type:'separator' }, { role:'quit', label:'خروج' }] }, { label:'تحرير', submenu:[{ role:'undo', label:'تراجع' }, { role:'redo', label:'إعادة' }, { role:'cut', label:'قص' }, { role:'copy', label:'نسخ' }, { role:'paste', label:'لصق' }, { role:'selectAll', label:'تحديد الكل' }] }]));
     open();
   });
