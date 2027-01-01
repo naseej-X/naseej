@@ -2,11 +2,11 @@
 /* Opening without internet. Each version of the site is kept whole, in its own box: either all its files are here or none,
    so old and new never mix. The newest page is always asked for first; the kept one is used when there is no answer.
    No personal data goes through here: that is kept by the page itself. The lists are written by tools/stamp.js */
-const BUILD = 'fd286d79b5d4';
+const BUILD = '88bdd7300932';
 const MAIN = {
-  '':'LuQP71PwZEP4x575yXOzDeQZiLiihxLlPFEQDe7l3uA=',
-  'privacy.html':'QGKqd0XmEUUxuUtFpkRSv7K/U/4XUCVEo6v5kTUhxUg=',
-  'privacy-en.html':'QbBFG/2elASXdiq3msGHhsSVzANny8k2GzTQZfGizYY=',
+  '':'EIhaA22fYVErL07mAEgjOCU1VHgkhRZQiarvEO7Fueg=',
+  'privacy.html':'LLwLfoWSrBPBdUoG4M+roC3IyahGYWCeK70eqa/xlRU=',
+  'privacy-en.html':'q5GTTaVJlVNOdt5vruymMr9QEX8wE52JCGYO8IHa4Cc=',
   'manifest.json':'b8oIwyvbTvTGtUPstpBRC0ModqJuLZ5zyOQ7xg6bw6M=',
   'icons/icon-192.png':'LwCF83L2MP9ehY8inX1PkhmNY/SEkoTMuPyowbEAMQM=',
   'css/base.css?v=aiZhm7lHwT':'aiZhm7lHwT8DZyvGAaLs4zw2mOZsKT8OpQDyk+cqFXs=',
@@ -21,10 +21,10 @@ const MAIN = {
   'css/assistant.css?v=3DV9Oggt6P':'3DV9Oggt6PzgxbX1XdeIrYQVuJsEgKGXJH5eb6Q+s+Y=',
   'css/home.css?v=6lqoGRxglR':'6lqoGRxglR4lgsEjNnw+VDA8fV8HoHrohkU8RSUSiCA=',
   'css/build.css?v=ZQX8zXJz7P':'ZQX8zXJz7Pt3aYAJtVtgFKL+fsVohDVUvQzI+59WrE8=',
-  'js/load.js?v=BYiWfe0jvA':'BYiWfe0jvAVt0BYkrWEyqhzCy7YiPvQoOTfckjae3CI=',
+  'js/load.js?v=yYlCOIZzZz':'yYlCOIZzZzgvr/IeHPOwVxxg9aalqM+B02iQd68pdqA=',
   'js/core/lang.js?v=ZBGy5QBpTf':'ZBGy5QBpTfJIGk6cqoI220z55/zjBb8VIMKq4BJ91c0=',
   'js/core/errors.js?v=e0RqNRzqUR':'e0RqNRzqURk/7wtSYC/UMKBOu1cEUxhMurCRgC6qnz8=',
-  'js/core/base.js?v=MDVHuFRnYz':'MDVH+uFRnYzgHeBsC+C+PPwcXlfU/7EuUq/H/unUvO8=',
+  'js/core/base.js?v=2FaRQMgfyg':'2FaRQMgfygOWZSGf5r5rYJOEL4Pw7T2VqzlHBknfBwI=',
   'js/core/data.js?v=EGrXsxqJ1z':'EGrXsxqJ1zgBeP0aUO2zkmiYRtFlykiHINzPUJTYoy4=',
   'js/core/sync.js?v=gFRQrnWOh2':'gFRQrnWOh20O7F9vvtM7kR/5ngE0TX+WEwD/LYhRl1Q=',
   'js/core/theme.js?v=zR1nF1Ublo':'zR1nF1Ublo3xeDtaC7w/G8ORL2xFJWb3/wPsSqg6BeI=',
@@ -45,13 +45,14 @@ const MAIN = {
   'js/pages/search.js?v=ZyHsf1WOwa':'Zy/Hsf1WOwanC4oF3tCVc4OP5SSvL+Rdb3MChS+P5PM=',
   'js/pages/timer.js?v=dUCK36m1HM':'d/UC/K36m1HMQjbWTC+qEhorQcJoaow2tDoKUfChH/Q=',
   'js/pages/calendar.js?v=DBmDWWBHao':'DBmDW/WBHao6ZsktXazQ6KVzmGoxOAuMpTWWzEH+s2k=',
-  'js/core/reminders.js?v=3EycQPnR47':'3EycQPnR473PHuKHfS//bHTSJxXCT95ZIn+SpTk6Aiw=',
+  'js/core/reminders.js?v=33wkmLxlkJ':'33wkmLxlkJuedsL5AsnOAi5/VSJsAFJDn7tgLxDdupc=',
+  'js/core/push.js?v=FU94AnsQte':'FU94AnsQteO/pga7Y5J/LkEmvlT4tCV0qMKQyCmgOJc=',
   'js/build/list.js?v=E4BLeI24cH':'E4/BLeI24cH5uYS0MuTE4o11O5BO7HuRfd4LDRclhEg=',
   'js/pages/home.js?v=MJbrnnrEDJ':'MJbrnnrE/DJ52uKzFrs7TZihVWtdxKDVCAmmMib5/PU=',
-  'js/core/render.js?v=zlRq47ZgzK':'zlRq47ZgzKfUeTcXbaJmmBis8SbTirdY9CfTbz7Axho=',
+  'js/core/render.js?v=MQ7g5HWQFi':'MQ7g5HWQFi48i94Ugbnh0BVoVlwptkb79egy4mQeaVM=',
   'js/core/actions.js?v=Ln1uPVr1tc':'Ln1uPVr1tcclGf4iUuhdDHBb/WJ4m/amAZFHMuoy2j4=',
-  'js/core/cloud.js?v=3hy7lu7gu2':'3hy7lu7gu2C8sAmCsDEeUnECsMSGcf4qAhKNY5+cmoA=',
-  'js/core/events.js?v=SBEyTBxbtx':'SBEyTBxbtxAlk9VK4vIrZP4DbZklNFAsBDfArDm+R1c=',
+  'js/core/cloud.js?v=FBQPNNtmEk':'FBQPNNtmEk+Yfk1fv9s6y2ojBhcEsuAhANM9sNSX+mg=',
+  'js/core/events.js?v=vZ7ZxbpUWd':'vZ7/ZxbpUWdcBirQNXRhtVvOXBV7jFHM0GfEWut23Uc=',
   'js/core/boot.js?v=iWtQDbkNij':'iWtQDbkNijbkb4eByjgAFvyb8z/gHzDCi4rZBycuxSU=',
   'js/build/art.js?v=G04QXpM1NQ':'G04QXpM1NQQhvYG953WKl9G8Mgr8svk1TgAAK3uc7pQ=',
   'js/build/view.js?v=A7JNlUBodY':'A7JNlUBodYmt4YCanYRT0YMYByDo7iYB12F74DJS9SU=',
@@ -65,7 +66,7 @@ const MAIN = {
 };
 /* only for people who use them: English, and accounts */
 const MORE = {
-  'lang/en.js?v=sbUrdcu5r7':'sbUrdcu5r7f6jxVe87zW7Q3r9uUKVDLgo8DinR3X5hs=',
+  'lang/en.js?v=b5OucmDYLK':'b5OucmDYLK0DtwwHDRuRWE0AI2jNqvw0GS2RvA+NpqM=',
   'lib/firebase-12.19.0/firebase-app-compat.js?v=amCsiXYtjB':'amCsiXYtjBhcpD+rs9JJfEMXrpMxh+rtiuoPpasCwiE=',
   'lib/firebase-12.19.0/firebase-auth-compat.js?v=G6n5lGn4jA':'G6n5lGn4jAITxVCpkaDZGIejTB1ZexniALPq37ocqZk=',
   'lib/firebase-12.19.0/firebase-firestore-compat.js?v=73Gwp7xOcM':'73Gwp7xOcMFg+Hi0alh+CoxET2xbHJtsNLi3Ai4Nz3w='
@@ -117,6 +118,13 @@ self.addEventListener('fetch', e => {
   } else if (u.hostname === 'fonts.gstatic.com') e.respondWith(font(e, false));
   else if (u.hostname === 'fonts.googleapis.com') e.respondWith(font(e, true));
   else if (q.url.startsWith(HOME)) e.respondWith(caches.match(q.url).then(r => r || fetch(q)));
+});
+/* a reminder from functions/, with Naseej closed. The same tag as the page uses, so one reminder never shows twice */
+self.addEventListener('push', e => {
+  let d = {}; try { d = (e.data && e.data.json()) || {}; } catch (x) { /* shown with the name only */ }
+  const en = d.l === 'en';
+  e.waitUntil(self.registration.showNotification(d.t || (en ? 'Naseej' : 'نسيج'), { body:d.b || '', tag:d.g || 'naseej', icon:'icons/icon-192.png', lang:en ? 'en' : 'ar', dir:en ? 'ltr' : 'rtl',
+    ...(d.d ? { data:{ done:d.d }, actions:[{ action:'done', title:en ? '✓ Done' : '✓ تم' }] } : {}) }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

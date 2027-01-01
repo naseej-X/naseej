@@ -109,7 +109,7 @@ function softRender() {
 }
 function afterRender() {
   document.documentElement.dataset.as = S.profile && document.getElementById('asb') ? asMode() : 'off';
-  setStatus();
+  setStatus(); pushSoon();
   { const o = document.querySelector('.ob'), c = o ? getComputedStyle(o).getPropertyValue('--q').trim() : S.profile && innerWidth < 1100 ? getComputedStyle(document.documentElement).getPropertyValue('--hd').trim() : ''; document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.dataset.c = m.dataset.c || m.content; m.content = /^#/.test(c) ? c : m.dataset.c; }); }
   if (SH && !SH.hold) renderSheet(true);
   if (NDONE) setTimeout(applyNotifDone, 0);

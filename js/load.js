@@ -12,7 +12,7 @@ document.documentElement.lang = LANG;
 document.documentElement.dir = IS_EN ? 'ltr' : 'rtl';
 let EN = null;
 const PARTS = {
-  en:[['lang/en.js', 'sbUrdcu5r7f6jxVe87zW7Q3r9uUKVDLgo8DinR3X5hs=']],
+  en:[['lang/en.js', 'b5OucmDYLK0DtwwHDRuRWE0AI2jNqvw0GS2RvA+NpqM=']],
   firebase:[['lib/firebase-12.19.0/firebase-app-compat.js', 'amCsiXYtjBhcpD+rs9JJfEMXrpMxh+rtiuoPpasCwiE='], ['lib/firebase-12.19.0/firebase-auth-compat.js', 'G6n5lGn4jAITxVCpkaDZGIejTB1ZexniALPq37ocqZk='], ['lib/firebase-12.19.0/firebase-firestore-compat.js', '73Gwp7xOcMFg+Hi0alh+CoxET2xbHJtsNLi3Ai4Nz3w=']],
   build:[['js/build/art.js', 'G04QXpM1NQQhvYG953WKl9G8Mgr8svk1TgAAK3uc7pQ='], ['js/build/view.js', 'A7JNlUBodYmt4YCanYRT0YMYByDo7iYB12F74DJS9SU=']],
   assistant:[['js/assistant/understand.js', 'kdaNNR0i6u6jczspRIt6AOkiwClSr95HfqfFljRbU2k='], ['js/assistant/reply.js', 'khpxr/EjU9DZNBZoVA3rn4lTJQBeP+qDTeNFf91kdyQ='], ['js/assistant/voice.js', 'AoH+x4vROOVWkBr1ijOs9d4sUHHB6/1NYgFEDHqtU5o=']],

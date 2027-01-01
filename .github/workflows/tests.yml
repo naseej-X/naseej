@@ -25,6 +25,9 @@ jobs:
       - name: Get the browser
         working-directory: tests
         run: npm ci && npx playwright install --with-deps chromium
+      - name: Get the reminder service's packages
+        working-directory: functions
+        run: npm ci
       - name: Test
         working-directory: tests
         run: npm test

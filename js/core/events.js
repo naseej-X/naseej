@@ -160,7 +160,7 @@ document.addEventListener('click', e => {
     case 'pf-type': if (PE) { PE.d.types = toggleType(PE.d.types, v); renderPE(); } break;
     case 'pf-add-all': if (PE) addSuggested(suggestedFor(PE.d.types).flatMap(g => g.hs).map(h => h.name)); break;
     case 'hijri': setPref({ hijri:!S.profile.hijri }); break;
-    case 'notif-toggle': if (notifActive()) { try { localStorage.removeItem('naseej.notify'); } catch (x) { hush(x); } render(); toast(tr("أُوقفت التذكيرات")); } else enableNotif(); break;
+    case 'notif-toggle': if (notifActive()) { try { localStorage.removeItem('naseej.notify'); } catch (x) { hush(x); } pushOff(); render(); toast(tr("أُوقفت التذكيرات")); } else enableNotif(); break;
     case 'pf-save': saveProfile(); break;
     case 'pf-add': addSuggested([el.dataset.name]); break;
     case 'theme': setTheme(v); render(); break;

@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, '..');
 const CSS = ['base', 'settings', 'lists', 'themes', 'goals', 'extras', 'task-views', 'more', 'shapes', 'assistant', 'home', 'build'].map(x => `css/${x}.css`);
 /* the order matters: a file may use what was defined in the files before it while it loads */
 const CORE = ['core/lang', 'core/errors', 'core/base', 'core/data', 'core/sync', 'core/theme', 'pages/shell', 'pages/stats', 'pages/settings', 'pages/start', 'pages/tasks', 'shapes/shapes', 'assistant/bar',
-  'core/sheet', 'core/extras', 'pages/reports', 'pages/goals', 'pages/side', 'core/prayer', 'pages/badges', 'pages/search', 'pages/timer', 'pages/calendar', 'core/reminders', 'build/list', 'pages/home',
+  'core/sheet', 'core/extras', 'pages/reports', 'pages/goals', 'pages/side', 'core/prayer', 'pages/badges', 'pages/search', 'pages/timer', 'pages/calendar', 'core/reminders', 'core/push', 'build/list', 'pages/home',
   'core/render', 'core/actions', 'core/cloud', 'core/events', 'core/boot'].map(x => `js/${x}.js`);
 /* fetched when needed: need('build') */
 const PARTS = {

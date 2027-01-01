@@ -1,6 +1,6 @@
 /* Runs every test, a few at a time. */
 const { spawn } = require('child_process'), path = require('path');
-const jobs = [['files'], ['sync'], ['guest', 'ar'], ['guest', 'en'], ['device', 'ar'], ['device', 'en'], ['batch', 'ar'], ['batch', 'en'], ['safety', 'ar'], ['safety', 'en'], ['emulator']];
+const jobs = [['files'], ['sync'], ['guest', 'ar'], ['guest', 'en'], ['device', 'ar'], ['device', 'en'], ['batch', 'ar'], ['batch', 'en'], ['safety', 'ar'], ['safety', 'en'], ['push', 'ar'], ['push', 'en'], ['emulator'], ['service']];
 let failed = 0;
 const next = () => new Promise(done => {
   const j = jobs.shift(); if (!j) return done();

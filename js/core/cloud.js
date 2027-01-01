@@ -146,6 +146,8 @@ async function signOutNow(skipCheck) {
       if (!ok) return;
     }
   }
+  /* this device must not get the reminders of an account it left */
+  await Promise.race([pushOff(), sleep(2500)]);
   forgetDevice(C.uid);
   try { await FB.auth.signOut(); } catch (e) { toast(tr("تعذّر تسجيل الخروج")); }
 }
@@ -164,7 +166,9 @@ async function deleteAccount() {
   C.dirty.clear(); C.failed.clear(); stopLive();
   for (let i = 0; i < 20 && C.inflight.size; i++) await sleep(200);
   const uid = C.uid;
+  pushOffNow = true;
   try {
+    await Promise.race([pushOff(), sleep(2500)]);
     const snap = await C.db.collection(colPath()).get();
     await Promise.all(snap.docs.map(d => C.db.doc(colPath() + '/' + d.id).delete()));
     forgetDevice(uid);
@@ -172,7 +176,7 @@ async function deleteAccount() {
     toast(tr("حُذف الحساب وكل بياناته"));
   } catch (e) {
     toast(e && e.code === 'auth/requires-recent-login' ? tr("حُذفت البيانات، ولحذف الحساب نفسه يلزم تسجيل الدخول من جديد ثم تكرار الحذف.") : tr("تعذّر حذف الحساب. يمكن المحاولة مرة أخرى."));
-  }
+  } finally { pushOffNow = false; }
 }
 function resetSession() {
   clearTimeout(C.timer);
@@ -190,7 +194,7 @@ function resetSession() {
 async function onUser(u) {
   if (u && FB.user && u.uid === FB.user.uid) return;
   /* the next person on this device is asked again */
-  if (!u && FB.user) { try { localStorage.removeItem(AS_HK); } catch (e) { hush(e); } asHQSet([]); }
+  if (!u && FB.user) { pushForget(); try { localStorage.removeItem(AS_HK); } catch (e) { hush(e); } asHQSet([]); }
   FB.user = u || null;
   resetSession();
   if (u) signing(false);

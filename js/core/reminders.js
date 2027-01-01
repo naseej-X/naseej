@@ -13,6 +13,35 @@ async function showNote(title, body, tag, more) {
   } catch (e) { hush(e); }
   try { const n = new Notification(title, opts); n.onclick = () => window.focus(); return true; } catch (e) { return false; }
 }
+/* what the open profile is reminded of, over n days from k: { k, m: minute of that day, late: last minute it is still worth showing, … }
+   ahead: also the repeating tasks that are not in the list until their day comes */
+function remindsOn(k, n, ahead) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const d = addDays(k, i);
+    active().forEach(h => {
+      const pm = habitPrayMin(h, d);
+      if ((!h.remind && pm == null) || !isOpen(h, d)) return;
+      const m = pm != null ? pm : mins(h.remind);
+      out.push({ k:d, m, late:m + 120, key:S.pid + ':' + h.id, title:`${h.icon} ${h.name}`, say:`${tr("حان وقت «")}${h.name}»`, body:h.note || tr("حان وقت عادتك. سجّلها في نسيج."), tag:'naseej-' + h.id, done:`${S.pid}~${h.id}~${d}` });
+    });
+    const T = tasksOf(d), R = ahead && i ? repList().filter(r => r.h && r.rl !== d && repDue(r, d) && !T.some(x => x.rid === r.id)).map(r => ({ id:r.id.slice(-18) + '-' + d, t:r.t, h:r.h })) : [];
+    T.concat(R).forEach(x => {
+      const m = x.h && !x.d ? mins(x.h) : null;
+      if (m != null) out.push({ k:d, m, late:m + 120, key:S.pid + ':' + x.id + '@' + x.h, title:'📝 ' + x.t, say:`${tr("حان وقت «")}${x.t}»`, body:tr("حان وقت مهمتك."), tag:'naseej-' + x.id, done:`${S.pid}~@${x.id}~${d}` });
+    });
+  }
+  /* events: "rm" minutes before the start (all-day events count from 9 am) */
+  for (let i = 0; i < n + 7; i++) { const o0 = addDays(k, i); eventsOn(o0).forEach(o => {
+    if (o.ev.rm == null || o.occ !== o0) return;
+    const st = o.ev.allDay ? 540 : mins(o.ev.start), at = i * 1440 + st - o.ev.rm, d = Math.floor(at / 1440), m = at - d * 1440, left = i - d;
+    if (d < 0 || d >= n || left > 7) return;
+    /* the day is named as it will be read on the day of the reminder */
+    const w = `${left === 0 ? tr("اليوم") : left === 1 ? tr("بكرة") : fmtK(F_DAY, o.occ)} ${evWhen(o.ev)}`;
+    out.push({ k:addDays(k, d), m, late:Math.max(m + 30, Math.min(m + 120, left * 1440 + st)), key:S.pid + ':' + o.ev.id + '@' + o.occ + st + '-' + o.ev.rm, title:evIco(o.ev.title) + ' ' + o.ev.title, say:`${o.ev.title}: ${w}`, body:w, tag:'naseej-' + o.ev.id });
+  }); }
+  return out;
+}
 function checkReminders() {
   if (!S.profile || !notifActive()) return;
   const now = new Date(), k = todayKey(), nm = now.getHours() * 60 + now.getMinutes();
@@ -20,31 +49,11 @@ function checkReminders() {
   try { sent = JSON.parse(localStorage.getItem('naseej.notified') || '{}') || {}; } catch (e) { hush(e); }
   if (sent.k !== k || !Array.isArray(sent.ids)) sent = { k, ids:[] };
   let changed = false;
-  active().forEach(h => {
-    const pm = habitPrayMin(h, k);
-    if ((!h.remind && pm == null) || !isOpen(h, k)) return;
-    const rm = pm != null ? pm : mins(h.remind), key = S.pid + ':' + h.id;
-    if (nm < rm || nm > rm + 120 || sent.ids.includes(key)) return;
-    sent.ids.push(key); changed = true;
-    showNote(`${h.icon} ${h.name}`, h.note || tr("حان وقت عادتك. سجّلها في نسيج."), 'naseej-' + h.id, { data:{ done:`${S.pid}~${h.id}~${k}` }, actions:[{ action:'done', title:tr("✓ تم") }] });
-    if (document.visibilityState === 'visible') toast(`${tr("⏰ حان وقت «")}${h.name}»`);
-  });
-  tasksOf(k).forEach(x => {
-    const rm = x.h && !x.d ? mins(x.h) : null, key = S.pid + ':' + x.id + '@' + x.h;
-    if (rm == null || nm < rm || nm > rm + 120 || sent.ids.includes(key)) return;
-    sent.ids.push(key); changed = true;
-    showNote('📝 ' + x.t, tr("حان وقت مهمتك."), 'naseej-' + x.id, { data:{ done:`${S.pid}~@${x.id}~${k}` }, actions:[{ action:'done', title:tr("✓ تم") }] });
-    if (document.visibilityState === 'visible') toast(`${tr("⏰ حان وقت «")}${x.t}»`);
-  });
-  /* events: "rm" minutes before the start (all-day events count from 9 am) */
-  for (let d = 0; d <= 7; d++) eventsOn(addDays(k, d)).forEach(o => {
-    if (o.ev.rm == null || o.occ !== addDays(k, d)) return;
-    const st = o.ev.allDay ? 540 : mins(o.ev.start), rm = d * 1440 + st - o.ev.rm, key = S.pid + ':' + o.ev.id + '@' + o.occ + st + '-' + o.ev.rm;
-    if (rm < 0 || rm >= 1440 || nm < rm || nm > Math.max(rm + 30, Math.min(rm + 120, d * 1440 + st)) || sent.ids.includes(key)) return;
-    sent.ids.push(key); changed = true;
-    const w = `${asDay(o.occ)} ${evWhen(o.ev)}`;
-    showNote(evIco(o.ev.title) + ' ' + o.ev.title, w, 'naseej-' + o.ev.id);
-    if (document.visibilityState === 'visible') toast(`⏰ ${o.ev.title}: ${w}`);
+  remindsOn(k, 1).forEach(r => {
+    if (nm < r.m || nm > r.late || sent.ids.includes(r.key)) return;
+    sent.ids.push(r.key); changed = true;
+    showNote(r.title, r.body, r.tag, r.done ? { data:{ done:r.done }, actions:[{ action:'done', title:tr("✓ تم") }] } : null);
+    if (document.visibilityState === 'visible') toast('⏰ ' + r.say);
   });
   if (changed) { try { localStorage.setItem('naseej.notified', JSON.stringify(sent)); } catch (e) { hush(e); } }
 }
@@ -57,7 +66,8 @@ async function enableNotif() {
   if (p !== 'granted') { toast(tr("لم يُسمح بالإشعارات. يمكن السماح بها من إعدادات المتصفح لهذا الموقع.")); render(); return; }
   try { localStorage.setItem('naseej.notify', '1'); } catch (e) { hush(e); }
   render();
-  toast(tr("التذكيرات مفعّلة، وتصل ما دام نسيج مفتوحاً"));
+  pushBad = false;
+  toast(pushReady() && await pushSync() ? tr("التذكيرات مفعّلة، وتوصلك حتى لو نسيج مقفل") : pushCan() && guestOn() ? tr("التذكيرات مفعّلة وأنت فاتح نسيج. ادخل بحساب عشان توصلك وهو مقفل.") : tr("التذكيرات مفعّلة، وتصل ما دام نسيج مفتوحاً"));
   checkReminders();
 }
 function foldLine(line) {
