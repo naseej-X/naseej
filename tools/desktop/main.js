@@ -37,6 +37,21 @@ function googleSignIn(lang) {
   });
 }
 
+/* Opens Windows' own voice typing by pressing Win+H, the only way Windows offers. Nothing else can be pressed from the site. */
+let SendInput = null;
+function dictate() {
+  if (process.platform !== 'win32' || !win || !win.isFocused()) return false;
+  if (!SendInput) SendInput = require('koffi').load('user32.dll').func('uint32_t __stdcall SendInput(uint32_t n, void *inputs, int size)');
+  win.webContents.focus();
+  const SIZE = 40, EXT = 1, UP = 2, WIN = [0x5B, 0x5B, EXT], H = [0x48, 0x23, 0];
+  const b = Buffer.alloc(SIZE * 4);
+  [[WIN, 0], [H, 0], [H, UP], [WIN, UP]].forEach(([[vk, scan, fl], up], i) => {
+    const o = i * SIZE;
+    b.writeUInt32LE(1, o); b.writeUInt16LE(vk, o + 8); b.writeUInt16LE(scan, o + 10); b.writeUInt32LE(fl | up, o + 12);
+  });
+  return SendInput(4, b, SIZE) === 4;
+}
+
 function open() {
   win = new BrowserWindow({ width:1240, height:840, minWidth:360, minHeight:560, title:'نسيج', backgroundColor:'#F5F3F0', autoHideMenuBar:true,
     webPreferences:{ preload:path.join(__dirname, 'preload.js'), contextIsolation:true, sandbox:true, nodeIntegration:false, spellcheck:false } });
@@ -60,6 +75,7 @@ else {
     session.defaultSession.setPermissionRequestHandler((w, p, cb, d) => cb(may.has(p) && ours(d.requestingUrl || '')));
     session.defaultSession.setPermissionCheckHandler((w, p, origin) => may.has(p) && origin.replace(/\/$/, '') === ORIGIN);
     ipcMain.handle('google-sign-in', (e, lang) => { if (!e.senderFrame || e.senderFrame.parent || !ours(e.senderFrame.url)) throw new Error('not allowed'); return googleSignIn(lang); });
+    ipcMain.handle('dictate', e => { if (!e.senderFrame || e.senderFrame.parent || !ours(e.senderFrame.url)) throw new Error('not allowed'); return dictate(); });
     Menu.setApplicationMenu(Menu.buildFromTemplate([{ label:'نسيج', submenu:[{ role:'reload', label:'تحديث' }, { role:'zoomIn', label:'تكبير', accelerator:'CmdOrCtrl+=' }, { role:'zoomOut', label:'تصغير' }, { role:'resetZoom', label:'الحجم العادي' }, { role:'togglefullscreen', label:'ملء الشاشة' }, { type:'separator' }, { role:'quit', label:'خروج' }] }, { label:'تحرير', submenu:[{ role:'undo', label:'تراجع' }, { role:'redo', label:'إعادة' }, { role:'cut', label:'قص' }, { role:'copy', label:'نسخ' }, { role:'paste', label:'لصق' }, { role:'selectAll', label:'تحديد الكل' }] }]));
     open();
   });
