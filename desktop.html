@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>دخول برنامج نسيج</title>
+<link rel="icon" href="icons/icon-192.png">
+<!-- Opened by the Windows program (tools/desktop): Google does not allow sign-in inside such programs,
+     so it happens here in the browser and the result goes back to the program on this same computer. -->
+<style>
+:root{--bg:#F5F3F0;--surface:#fff;--ink:#2A211F;--muted:#6E625E;--line:#E4DDD6;--accent:#A8292B;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#191413;--surface:#231C1A;--ink:#F1EAE4;--muted:#B3A69F;--line:#3A2F2C}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font:1rem/1.8 'Segoe UI',Tahoma,sans-serif}
+main{width:100%;max-width:420px;padding:32px 26px;background:var(--surface);border:1px solid var(--line);border-radius:20px;text-align:center}
+svg{width:46px;height:46px}h1{font-size:1.4rem;margin:10px 0 4px}p{margin:0 0 14px;color:var(--muted)}
+button{width:100%;min-height:50px;border:0;border-radius:14px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.6}
+button:focus-visible{outline:3px solid #E8A52B;outline-offset:3px}#m{min-height:1.8em;margin:14px 0 0;color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#A8292B" d="M16 1.5L30.5 16 16 30.5 1.5 16z"/><path fill="#F5F3F0" d="M16 9l7 7-7 7-7-7z"/><path fill="#A8292B" d="M16 13l3 3-3 3-3-3z"/></svg>
+<h1 id="h">دخول برنامج نسيج</h1>
+<p id="d">تسجّل هنا بحساب Google، وينفتح حسابك في برنامج نسيج على هذا الكمبيوتر. إذا ما كنت أنت اللي فتح البرنامج، سكّر الصفحة.</p>
+<button id="g" type="button" disabled>الدخول بحساب Google</button>
+<p id="m" role="status"></p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search), en = q.get('lang') === 'en', port = +q.get('port'), state = q.get('state') || '';
+  const T = (a, e) => en ? e : a, $ = id => document.getElementById(id);
+  if (en) {
+    document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; document.title = 'Naseej program sign-in';
+    $('h').textContent = 'Naseej program sign-in';
+    $('d').textContent = "Sign in with Google here and your account opens in the Naseej program on this computer. If you didn't open the program yourself, close this page.";
+    $('g').textContent = 'Sign in with Google';
+  }
+  const say = t => { $('m').textContent = t; };
+  /* only ever this computer: a whole port number and the one-time code the program made */
+  if (!(Number.isInteger(port) && port >= 1024 && port <= 65535 && /^[A-Za-z0-9_-]{43}$/.test(state))) return say(T('افتح هذه الصفحة من برنامج نسيج.', 'Open this page from the Naseej program.'));
+  if (!window.firebase) return say(T('تعذّر التحميل. تأكد من الإنترنت وحدّث الصفحة.', "Couldn't load. Check your connection and refresh."));
+  const app = firebase.initializeApp({
+  apiKey: "AIzaSyBtX3ltTpDHvS074jsnkjC_pJbRNAHcGRs",
+  authDomain: "nacej-6ed23.firebaseapp.com",
+  projectId: "nacej-6ed23",
+  appId: "1:958734166481:web:b2d2b569b847f7d707d8f0"
+}, 'desktop');
+  const auth = app.auth();
+  /* kept in memory only, so the account open on the website in this browser does not change */
+  auth.setPersistence(firebase.auth.Auth.Persistence.NONE).then(() => { $('g').disabled = false; });
+  $('g').onclick = async () => {
+    $('g').disabled = true; say('');
+    try {
+      const p = new firebase.auth.GoogleAuthProvider();
+      p.setCustomParameters({ prompt:'select_account' });
+      const c = (await auth.signInWithPopup(p)).credential;
+      await auth.signOut();
+      const f = document.createElement('form');
+      f.method = 'POST'; f.action = 'http://127.0.0.1:' + port + '/';
+      for (const [k, v] of Object.entries({ state, idToken:c.idToken || '', accessToken:c.accessToken || '' })) { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.append(i); }
+      document.body.append(f); f.submit();
+    } catch (e) {
+      const k = e && e.code;
+      say(k === 'auth/popup-blocked' ? T('المتصفح منع نافذة الدخول. اسمح لها ثم حاول مرة ثانية.', 'The browser blocked the sign-in window. Allow it and try again.')
+        : k === 'auth/popup-closed-by-user' || k === 'auth/cancelled-popup-request' ? T('ما اكتمل الدخول. حاول مرة ثانية.', 'Sign-in was not finished. Try again.')
+        : T('تعذّر الدخول. حاول مرة ثانية.', "Couldn't sign in. Try again."));
+      $('g').disabled = false;
+    }
+  };
+})();
+</script>
+</body>
+</html>

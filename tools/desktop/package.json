@@ -1,0 +1,21 @@
+{
+  "name": "naseej-desktop",
+  "productName": "Naseej",
+  "version": "1.7.0",
+  "private": true,
+  "description": "Naseej habit tracker",
+  "author": "Abdullah HUDHUD",
+  "main": "main.js",
+  "scripts": { "dist": "electron-builder --win nsis --x64 --publish never" },
+  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "io.github.naseej-x.naseej",
+    "productName": "Naseej",
+    "copyright": "© 2026 Abdullah HUDHUD",
+    "files": ["main.js", "preload.js", "offline.html"],
+    "electronLanguages": ["ar", "en-US"],
+    "win": { "icon": "../../icons/icon-512.png", "target": "nsis" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "Naseej-Setup.${ext}", "shortcutName": "نسيج", "createDesktopShortcut": true },
+    "electronFuses": { "runAsNode": false, "enableNodeOptionsEnvironmentVariable": false, "enableNodeCliInspectArguments": false, "onlyLoadAppFromAsar": true, "enableEmbeddedAsarIntegrityValidation": true }
+  }
+}
