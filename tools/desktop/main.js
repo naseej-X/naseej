@@ -38,9 +38,8 @@ function googleSignIn(lang) {
 }
 
 function open() {
-  win = new BrowserWindow({ width:1240, height:840, minWidth:360, minHeight:560, show:false, title:'نسيج', backgroundColor:'#F5F3F0', autoHideMenuBar:true,
+  win = new BrowserWindow({ width:1240, height:840, minWidth:360, minHeight:560, title:'نسيج', backgroundColor:'#F5F3F0', autoHideMenuBar:true,
     webPreferences:{ preload:path.join(__dirname, 'preload.js'), contextIsolation:true, sandbox:true, nodeIntegration:false, spellcheck:false } });
-  win.once('ready-to-show', () => win.show());
   win.on('closed', () => { win = null; });
   const w = win.webContents;
   w.setWindowOpenHandler(({ url }) => { outside(url); return { action:'deny' }; });
