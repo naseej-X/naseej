@@ -58,12 +58,12 @@ function evWhen(ev) {
 function calState() {
   if (!S.ui.cal) {
     let v = 'month';
-    try { const x = localStorage.getItem('naseej.calview'); if (CAL_VIEWS.some(c => c[0] === x)) v = x; } catch (e) {}
+    try { const x = localStorage.getItem('naseej.calview'); if (CAL_VIEWS.some(c => c[0] === x)) v = x; } catch (e) { hush(e); }
     S.ui.cal = { view:v, k:todayKey() };
   }
   return S.ui.cal;
 }
-function setCalView(v) { const c = calState(); c.view = v; S.ui.wgTop = null; try { localStorage.setItem('naseej.calview', v); } catch (e) {} }
+function setCalView(v) { const c = calState(); c.view = v; S.ui.wgTop = null; try { localStorage.setItem('naseej.calview', v); } catch (e) { hush(e); } }
 function weekOf(k) { const ws = S.profile.weekStart || 0; const st = addDays(k, -((dowOf(k) - ws + 7) % 7)); return Array.from({ length:7 }, (_, i) => addDays(st, i)); }
 function calNav(dir) {
   const c = calState();
@@ -206,7 +206,7 @@ function renderED(src) {
   d.innerHTML = eventDialogHtml();
   const nb = d.querySelector('.sheet-body');
   if (nb) nb.scrollTop = st;
-  if (fk) { const el = d.querySelector(`[data-fk="${CSS.escape(fk)}"]`); if (el) { try { el.focus({ preventScroll:true }); } catch (e) {} } }
+  if (fk) { const el = d.querySelector(`[data-fk="${CSS.escape(fk)}"]`); if (el) { try { el.focus({ preventScroll:true }); } catch (e) { hush(e); } } }
 }
 function eventDialogHtml() {
   const h = ED.h, add = ED.mode === 'add';

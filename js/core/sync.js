@@ -2,21 +2,29 @@
 /* ================= saving ================= */
 function saveLocal() {
   try {
+    tabCatchUp();
     const profiles = {};
     profilesList().forEach(([pid, d]) => { profiles[pid] = { profile:d.profile, habits:d.habits, logs:d.logs, events:d.events || [], inbox:d.inbox || [], goals:d.goals || [] }; });
     const uns = C.uid ? [...C.unsynced] : [];
+    let raw = null;
     if (!Object.keys(profiles).length && !uns.length) localStorage.removeItem(lsKey());
-    else localStorage.setItem(lsKey(), JSON.stringify({ v:2, profiles, unsynced:uns, ...(uns.length ? { base:Object.fromEntries([...C.base].filter(([id]) => C.unsynced.has(id))) } : {}) }));
+    else localStorage.setItem(lsKey(), raw = JSON.stringify({ v:2, profiles, unsynced:uns, ...(uns.length ? { base:Object.fromEntries([...C.base].filter(([id]) => C.unsynced.has(id))) } : {}) }));
+    TAB = { key:lsKey(), raw };
     return true;
-  } catch (e) { return false; }
+  } catch (e) { hush(e); return false; }
 }
 let saveT = 0;
 function saveLocalSoon() { clearTimeout(saveT); saveT = setTimeout(saveLocal, 400); }
 function readStore(key) {
+  let raw = null;
+  try { raw = localStorage.getItem(key); } catch (e) { hush(e); }
+  return parseStore(raw);
+}
+function parseStore(raw) {
   const all = {};
   let uns = [], base = {};
   try {
-    const o = JSON.parse(localStorage.getItem(key) || 'null');
+    const o = JSON.parse(raw || 'null');
     if (o && o.v === 2 && o.profiles && typeof o.profiles === 'object') {
       for (const [pid, d] of Object.entries(o.profiles)) { if (!PID_RE.test(pid)) continue; const sl = normSlot(d); if (sl.profile) all[pid] = sl; }
       if (Array.isArray(o.unsynced)) uns = o.unsynced.filter(x => typeof x === 'string' && x.length < 80);
@@ -25,11 +33,12 @@ function readStore(key) {
       const sl = normSlot(o);
       if (sl.profile) all.main = sl;
     }
-  } catch (e) {}
-  return { all, uns, base };
+  } catch (e) { hush(e); }
+  return { all, uns, base, raw };
 }
 function loadLocal() {
   const r = readStore(lsKey());
+  TAB = { key:lsKey(), raw:r.raw };
   if (Object.keys(r.all).length || r.uns.length) { S.all = r.all; C.unsynced = new Set(r.uns); }
   C.srv = new Map(); C.base = new Map();
   if (C.uid) {
@@ -70,12 +79,52 @@ function merge3(b, l, s) {
   return ids.map(id => merge3(mb.get(id), ml.get(id), ms.get(id))).filter(Boolean);
 }
 
+/* ----- two tabs of one browser share the same copy. TAB is that copy as this tab last saw it: when another tab has written since,
+   only what it changed is taken, so neither tab wipes what the other one wrote ----- */
+let TAB = { key:'', raw:null };
+function tabCatchUp() {
+  const key = lsKey(), raw = localStorage.getItem(key);
+  if (TAB.key !== key || !raw || raw === TAB.raw) return false;
+  const was = parseStore(TAB.raw), now = parseStore(raw), first = !profilesList().length;
+  TAB = { key, raw };
+  let ch = false;
+  new Set([...Object.keys(was.all), ...Object.keys(now.all)]).forEach(pid => {
+    const here = hasPid(docId(pid, 'profile'));
+    if (was.all[pid] && !now.all[pid]) { if (here) { dropPid(pid); ch = true; } return; }
+    if (was.all[pid] && !here) return;
+    new Set([...docIdsOf(pid, was.all), ...docIdsOf(pid, now.all)]).forEach(id => {
+      const e = docEmpty(id), b = docData(id, was.all) || e, l = docData(id) || e, s = docData(id, now.all) || e;
+      if (same(b, s)) return;
+      const m = normDoc(id, merge3(b, l, s));
+      if (!same(m || e, l)) { putDoc(id, m); ch = true; }
+    });
+  });
+  /* not in the account yet: this tab helps send it, in case the other one is closed first */
+  if (C.uid) now.uns.forEach(id => {
+    if (C.unsynced.has(id)) return;
+    C.unsynced.add(id);
+    const b = normDoc(id, now.base[id]); if (b) C.base.set(id, b); else C.base.delete(id);
+    if (S.sync.mode === 'cloud' && !S.sync.loading) { C.dirty.add(id); scheduleFlush(700); }
+  });
+  if (first && ch) S.ui.ob = null;
+  if (!S.ui.ob && !(S.all[S.pid] && S.all[S.pid].profile)) pickActive(false);
+  return ch;
+}
+window.addEventListener('storage', e => {
+  if (!['cloud', 'local'].includes(S.sync.mode) || (e.key !== null && e.key !== lsKey()) || TAB.key !== lsKey()) return;
+  try {
+    /* the other tab moved the guest's data to an account, or removed it */
+    if (!localStorage.getItem(lsKey())) { if (!C.uid && TAB.raw) location.reload(); return; }
+    if (tabCatchUp()) liveRender();
+  } catch (x) { hush(x); }
+});
+
 /* ----- guest: no account, everything stays in this browser until the person saves it in an account ----- */
 const GUEST = 'naseej.guest', GUEST_DATA = LS_PREFIX + 'local';
 const guestOn = () => { try { return localStorage.getItem(GUEST) === '1'; } catch (e) { return false; } };
 function enterGuest() {
-  try { localStorage.setItem(GUEST, '1'); } catch (e) {}
-  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+  try { localStorage.setItem(GUEST, '1'); } catch (e) { hush(e); }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(hush); } catch (e) { hush(e); }
   S.sync.mode = 'pending';
   useLocal('guest');
   window.scrollTo(0, 0);
@@ -88,16 +137,16 @@ async function takeGuest() {
   if (ok && have + g.length > MAX_PROFILES) { ok = false; toast(tr("حسابك وصل حد البروفايلات، وبيانات الضيف باقية على هذا الجهاز.")); }
   else if (ok && have) ok = await confirmBox(tr("حسابك فيه بيانات من قبل. نضيف له بيانات الضيف كبروفايل جديد؟"), tr("أضفها"));
   if (FB.user !== u) return;
-  try { localStorage.removeItem(GUEST); } catch (e) {}
+  try { localStorage.removeItem(GUEST); } catch (e) { hush(e); }
   if (!ok) return;
   let act = null, cur = null;
-  try { cur = localStorage.getItem(LS_ACTIVE + 'local'); } catch (e) {}
+  try { cur = localStorage.getItem(LS_ACTIVE + 'local'); } catch (e) { hush(e); }
   const ids = g.map(([pid, d]) => {
     const id = S.all[pid] && S.all[pid].profile ? newPid() : pid;
     S.all[id] = d;
     if (!act || pid === cur) act = id;
     docIdsOf(id).forEach(x => { C.dirty.add(x); C.unsynced.add(x); });
-    try { const k = 'naseej.badges.local.' + pid, b = localStorage.getItem(k); if (b) { localStorage.setItem('naseej.badges.' + u.uid + '.' + id, b); localStorage.removeItem(k); } } catch (e) {}
+    try { const k = 'naseej.badges.local.' + pid, b = localStorage.getItem(k); if (b) { localStorage.setItem('naseej.badges.' + u.uid + '.' + id, b); localStorage.removeItem(k); } } catch (e) { hush(e); }
     return id;
   });
   setActive(act);
@@ -108,17 +157,17 @@ async function takeGuest() {
     saveLocal();
     const now = readStore(lsKey()).all;
     if (ids.every(id => now[id])) localStorage.removeItem(LS_ACTIVE + 'local'); else localStorage.setItem(GUEST_DATA, raw);
-  } catch (e) {}
+  } catch (e) { hush(e); }
   toast(tr("انتقلت بياناتك إلى حسابك"));
 }
 /* cloud documents: the original single profile keeps plain ids (profile, habits, log-YYYY-MM); others are prefixed with their id */
 const docId = (pid, kind) => pid === 'main' ? kind : pid + '_' + kind;
 function parseDocId(id) { const i = id.indexOf('_'); return i < 0 ? { pid:'main', kind:id } : { pid:id.slice(0, i), kind:id.slice(i + 1) }; }
-function docIdsOf(pid) {
-  const d = S.all[pid];
+function docIdsOf(pid, all = S.all) {
+  const d = all[pid];
   return ['profile', 'habits', 'events', 'inbox', 'goals', ...Object.keys((d && d.logs) || {}).map(m => 'log-' + m)].map(k => docId(pid, k));
 }
-const docIdsAll = () => profilesList().flatMap(([pid]) => docIdsOf(pid));
+const docIdsAll = (all = S.all) => profilesList(all).flatMap(([pid]) => docIdsOf(pid, all));
 const docEmpty = id => { const k = parseDocId(id).kind; return k === 'profile' ? null : k.startsWith('log-') ? { days:{} } : { list:[] }; };
 /* a document as it comes from the account, cleaned the same way as the data on this device; null when it holds nothing */
 function normDoc(id, v) {
@@ -154,9 +203,9 @@ function dropPid(pid) {
   [C.dirty, C.failed, C.unsynced].forEach(x => [...x].filter(mine).forEach(id => x.delete(id)));
   [...C.base.keys()].filter(mine).forEach(id => C.base.delete(id));
 }
-function docData(id) {
+function docData(id, all = S.all) {
   const { pid, kind } = parseDocId(id);
-  const d = S.all[pid];
+  const d = all[pid];
   if (!d || !d.profile) return null;
   if (kind === 'profile') return d.profile;
   if (kind === 'habits') return { list: d.habits };
@@ -285,7 +334,7 @@ function startLive() {
     }, () => { if (C.uid === uid) C.off = null; });
   } catch (e) { C.off = null; }
 }
-function stopLive() { if (C.off) { try { C.off(); } catch (e) {} } C.off = null; }
+function stopLive() { if (C.off) { try { C.off(); } catch (e) { hush(e); } } C.off = null; }
 /* never redraw under a finger that is dragging, or under the first questions */
 let LIVE_T = 0;
 function liveRender() {

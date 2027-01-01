@@ -93,7 +93,7 @@ async function scDraw() {
   SC_BLOB = null;
   const go = () => { const c = cv.getContext('2d'); c.reset ? c.reset() : c.clearRect(0, 0, SC_W, SC_H); c.direction = IS_EN ? 'ltr' : 'rtl'; d[0](c, d[1]); };
   go();
-  try { await Promise.race([Promise.all([400, 500, 600].map(w => document.fonts.load(scFont(60, w), 'نسيج 123 Naseej'))), sleep(3000)]); } catch (e) {}
+  try { await Promise.race([Promise.all([400, 500, 600].map(w => document.fonts.load(scFont(60, w), 'نسيج 123 Naseej'))), sleep(3000)]); } catch (e) { hush(e); }
   if (run !== SC_RUN || !cv.isConnected) return;
   go();
   const b = await new Promise(r => cv.toBlob(r, 'image/png'));

@@ -3,8 +3,8 @@ const asMicHint = () => ({ t:DESK ? tr("زر الصوت يحتاج النسخة 
 function asMic() {
   if (ASV) { try { ASV.r.stop(); } catch (e) { asVoiceStop(); asShow(1); } return; }
   if (!AS_SR) { asPush(asMicHint()); asShow(1); return; }
-  let ok = !!DESK; try { ok = ok || localStorage.getItem(AS_VK) === '1'; } catch (e) {}
-  if (!ok) { asPush({ t:tr("قبل أول مرة: متصفحك هو اللي يحوّل صوتك إلى كلام، وقد يرسل الصوت إلى Google أو Apple. نسيج ما يسجّل صوتك ولا يحفظه."), btns:[asBtn(tr("موافق، ابدأ"), () => { try { localStorage.setItem(AS_VK, '1'); } catch (e) {} setTimeout(asListen, 0); return null; }, { p:1 }), asBtn(tr("لا"), () => ({ t:tr("تمام، اكتب لي بدالها.") }))], in:'voice' }); asShow(0); return; }
+  let ok = !!DESK; try { ok = ok || localStorage.getItem(AS_VK) === '1'; } catch (e) { hush(e); }
+  if (!ok) { asPush({ t:tr("قبل أول مرة: متصفحك هو اللي يحوّل صوتك إلى كلام، وقد يرسل الصوت إلى Google أو Apple. نسيج ما يسجّل صوتك ولا يحفظه."), btns:[asBtn(tr("موافق، ابدأ"), () => { try { localStorage.setItem(AS_VK, '1'); } catch (e) { hush(e); } setTimeout(asListen, 0); return null; }, { p:1 }), asBtn(tr("لا"), () => ({ t:tr("تمام، اكتب لي بدالها.") }))], in:'voice' }); asShow(0); return; }
   asListen();
 }
 function asListen() {

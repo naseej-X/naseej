@@ -119,7 +119,7 @@ function renderHD(srcEl) {
   d.innerHTML = habitDialogHtml();
   const nb = d.querySelector('.sheet-body');
   if (nb) nb.scrollTop = st;
-  if (fk) { const el = d.querySelector(`[data-fk="${CSS.escape(fk)}"]`); if (el) { try { el.focus({ preventScroll:true }); } catch (e) {} } }
+  if (fk) { const el = d.querySelector(`[data-fk="${CSS.escape(fk)}"]`); if (el) { try { el.focus({ preventScroll:true }); } catch (e) { hush(e); } } }
 }
 function habitDialogHtml() {
   const h = HD.h, add = HD.mode === 'add', isC = h.kind === 'count';
@@ -303,7 +303,7 @@ async function deleteProfile() {
   if (rest.length) { if (cur) setActive(rest[0][0]); }
   else {
     S.pid = 'main';
-    try { localStorage.removeItem(activeKey()); } catch (e) {}
+    try { localStorage.removeItem(activeKey()); } catch (e) { hush(e); }
     Object.assign(S.ui, { ob:null, tab:'home', day:todayKey(), follow:true, bandPrev:null, bandIntro:false });
   }
   persistIds(ids);

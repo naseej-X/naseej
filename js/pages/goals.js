@@ -253,7 +253,7 @@ function renderGD(src) {
   d.innerHTML = goalDialogHtml();
   const nb = d.querySelector('.sheet-body');
   if (nb) nb.scrollTop = st;
-  if (fk) { const el = d.querySelector(`[data-fk="${CSS.escape(fk)}"]`); if (el) { try { el.focus({ preventScroll:true }); } catch (e) {} } }
+  if (fk) { const el = d.querySelector(`[data-fk="${CSS.escape(fk)}"]`); if (el) { try { el.focus({ preventScroll:true }); } catch (e) { hush(e); } } }
 }
 function goalDialogHtml() {
   const h = GD.h, add = GD.mode === 'add', hs = active();

@@ -2,7 +2,7 @@
 /* ================= assistant: a mini player for the next event, with a small chat. Works on the device only ================= */
 const AS_KEY = 'naseej.asst';
 const asMode = () => { try { const v = localStorage.getItem(AS_KEY); return v === 'mini' || v === 'off' ? v : 'bar'; } catch (e) { return 'bar'; } };
-function setAsMode(v) { try { localStorage.setItem(AS_KEY, v); } catch (e) {} render(); }
+function setAsMode(v) { try { localStorage.setItem(AS_KEY, v); } catch (e) { hush(e); } render(); }
 const asDoneKey = () => AS_KEY + '.done.' + S.pid;
 const asDone = () => { try { const v = JSON.parse(localStorage.getItem(asDoneKey()) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 let AS = { sel:null, log:[], pend:null, add:null, pid:null };
@@ -60,7 +60,7 @@ const AS_HELP_URL = 'https://script.google.com/macros/s/AKfycbxxfhNWNA3ktMI-_Zhx
 const AS_HK = AS_KEY + '.help', AS_HQ = AS_KEY + '.helpq';
 const asHelp = () => { try { return localStorage.getItem(AS_HK) || ''; } catch (e) { return ''; } };
 const asHQ = () => { try { const v = JSON.parse(localStorage.getItem(AS_HQ) || '[]'); return Array.isArray(v) ? v.filter(x => x && typeof x.t === 'string') : []; } catch (e) { return []; } };
-function asHQSet(l) { try { if (l.length) localStorage.setItem(AS_HQ, JSON.stringify(l.slice(-40))); else localStorage.removeItem(AS_HQ); } catch (e) {} }
+function asHQSet(l) { try { if (l.length) localStorage.setItem(AS_HQ, JSON.stringify(l.slice(-40))); else localStorage.removeItem(AS_HQ); } catch (e) { hush(e); } }
 const asMask = s => String(s).replace(/\s+/g, ' ').replace(/[^\s@]+@[^\s@]+/g, tr("[بريد]")).replace(/(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|sa|io|me|co)\b\S*/gi, tr("[رابط]")).replace(/[+\d٠-٩](?:[\s().-]?[\d٠-٩]){6,}/g, tr("[رقم]")).trim().slice(0, 200);
 function asMissAdd(s) {
   if (!AS_HELP_URL || asHelp() === 'no') return;
@@ -77,7 +77,7 @@ async function asFlush() {
   if (!l.length) return;
   asFlushing = true;
   let ok = false;
-  try { const q = await fetch(AS_HELP_URL, { method:'POST', credentials:'omit', referrerPolicy:'no-referrer', body:JSON.stringify({ m:l.map(({ i, l, t }) => ({ i, l, t })) }) }); ok = q.ok && /^(ok|bad)/.test(await q.text()); } catch (e) {}
+  try { const q = await fetch(AS_HELP_URL, { method:'POST', credentials:'omit', referrerPolicy:'no-referrer', body:JSON.stringify({ m:l.map(({ i, l, t }) => ({ i, l, t })) }) }); ok = q.ok && /^(ok|bad)/.test(await q.text()); } catch (e) { hush(e); }
   /* dropped after five failed tries, so nothing waits on the device for ever */
   const ids = new Set(l.map(x => x.i));
   asHQSet(asHQ().map(x => ids.has(x.i) ? { ...x, n:(x.n || 0) + 1 } : x).filter(x => !ids.has(x.i) || (!ok && x.n < 5)));
@@ -86,13 +86,13 @@ async function asFlush() {
 }
 function asHelpSet(on) {
   const t = AS.ask; AS.ask = null;
-  try { localStorage.setItem(AS_HK, on ? 'yes' : 'no'); } catch (e) {}
+  try { localStorage.setItem(AS_HK, on ? 'yes' : 'no'); } catch (e) { hush(e); }
   if (!on) asHQSet([]); else if (t) asMissAdd(t);
 }
 window.addEventListener('online', () => asFlush());
 setTimeout(asFlush, 5000);
 /* the older setting promised its sentences would stay on the device, so they are cleared and never sent */
-try { localStorage.removeItem(AS_KEY + '.miss'); localStorage.removeItem(AS_KEY + '.miss.on'); } catch (e) {}
+try { localStorage.removeItem(AS_KEY + '.miss'); localStorage.removeItem(AS_KEY + '.miss.on'); } catch (e) { hush(e); }
 /* ----- voice: the browser turns speech into text, the text waits in the box until it is sent ----- */
 /* set by the Windows program (tools/desktop): it turns speech into text itself, on the computer, and Google sign-in goes through the browser */
 const DESK = window.naseejDesktop || null;
@@ -104,7 +104,7 @@ class DeskSR {
 }
 const AS_SR = DESK ? (DESK.listen ? DeskSR : null) : window.SpeechRecognition || window.webkitSpeechRecognition || null, AS_VK = AS_KEY + '.voice';
 let ASV = null;
-function asVoiceStop() { if (ASV) { const v = ASV; ASV = null; v.quiet = true; try { v.r.abort(); } catch (e) {} } }
+function asVoiceStop() { if (ASV) { const v = ASV; ASV = null; v.quiet = true; try { v.r.abort(); } catch (e) { hush(e); } } }
 function asGo(d) { const c = asCur(), n = c.i + d; if (c.x && c.l[n]) { AS.sel = c.l[n].id; AS.add = null; render(); } }
 function asToggle() {
   const c = asCur(), x = c.x;
@@ -112,7 +112,7 @@ function asToggle() {
   AS.sel = null; AS.add = null;
   if (x.x) { taskTick(x.k, x.x.id); return; }
   const l = asDone(), on = !l.includes(x.id);
-  try { localStorage.setItem(asDoneKey(), JSON.stringify((on ? l.concat(x.id) : l.filter(y => y !== x.id)).slice(-100))); } catch (e) {}
+  try { localStorage.setItem(asDoneKey(), JSON.stringify((on ? l.concat(x.id) : l.filter(y => y !== x.id)).slice(-100))); } catch (e) { hush(e); }
   if (on) fx('one'); else AS.sel = x.id;
   render();
   toast(on ? `${tr("خلصت من «")}${x.t}» ✓` : tr("أعدت الموعد"));

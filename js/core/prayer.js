@@ -46,7 +46,7 @@ const PT_CITIES = [
 const PT_CITY = Object.fromEntries(PT_CITIES.map(c => [c[0], c]));
 function ptCfg() {
   let o = null;
-  try { o = JSON.parse(localStorage.getItem('naseej.pray') || 'null'); } catch (e) {}
+  try { o = JSON.parse(localStorage.getItem('naseej.pray') || 'null'); } catch (e) { hush(e); }
   if (!o || typeof o !== 'object') return null;
   const lat = +o.lat, lng = +o.lng;
   if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180) || (!lat && !lng)) return null;
@@ -54,7 +54,7 @@ function ptCfg() {
   PRAYERS.forEach(([p]) => { adj[p] = Math.max(-30, Math.min(30, parseInt(o.adj && o.adj[p], 10) || 0)); });
   return { lat, lng, city: PT_CITY[o.city] ? o.city : '', method: PT_METHODS[o.method] ? o.method : 'auto', asr: o.asr === 'hanafi' ? 'hanafi' : 'std', adj };
 }
-function ptSave(o) { try { if (o) localStorage.setItem('naseej.pray', JSON.stringify(o)); else localStorage.removeItem('naseej.pray'); } catch (e) {} ptCache = {}; }
+function ptSave(o) { try { if (o) localStorage.setItem('naseej.pray', JSON.stringify(o)); else localStorage.removeItem('naseej.pray'); } catch (e) { hush(e); } ptCache = {}; }
 function ptNearest(lat, lng) {
   let best = null, bd = Infinity;
   PT_CITIES.forEach(c => { const d = (c[2] - lat) ** 2 + ((c[3] - lng) * Math.cos(lat * Math.PI / 180)) ** 2; if (d < bd) { bd = d; best = c; } });

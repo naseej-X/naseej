@@ -432,7 +432,7 @@ function asDid(s) {
   if (a) return { t:`${tr("ما لقيت عادة تناسب ")}${asQt(s)}.`, btns:[asBtn(tr("أضفها مهمة منجزة"), () => { asTx(() => addTaskOn(k, s, '', { d:1 })); return { t:`${asOk()}${tr("سجّلتها ✓")}`, btns:[asUndoBtn()] }; }), ...asLeft().slice(0, 2).map(h => asBtn(h.name, () => asLogHabit(h, k)))], in:'habit' };
   if (log) return AS_CAL.test(nr) ? null : wantH || !(p.dk || p.title) ? { t:`${tr("ما لقيت عادة اسمها ")}${asQt(p.title || r)}.`, btns:asLeft().slice(0, 3).map(h => asBtn(h.name, () => asLogHabit(h, k))), in:'habit' } : null;
   const e = asFind(ks, { ev:1 }, .7)[0];
-  if (e && e.k <= t) { const l = asDone(), id = e.id + '@' + e.k; if (!l.includes(id)) { try { localStorage.setItem(asDoneKey(), JSON.stringify(l.concat(id).slice(-100))); } catch (x) {} } return { t:`${asOk()}${tr("خلصت من ")}${asQt(e.t)} ✓`, in:'done' }; }
+  if (e && e.k <= t) { const l = asDone(), id = e.id + '@' + e.k; if (!l.includes(id)) { try { localStorage.setItem(asDoneKey(), JSON.stringify(l.concat(id).slice(-100))); } catch (x) { hush(x); } } return { t:`${asOk()}${tr("خلصت من ")}${asQt(e.t)} ✓`, in:'done' }; }
   return { t:`${tr("ما لقيت مهمة ولا عادة اسمها ")}${asQt(p.title || r)}.`, btns:[asBtn(tr("أضفها مهمة منجزة"), () => { asTx(() => addTaskOn(t, p.title || r, '', { d:1 })); return { t:`${asOk()}${tr("سجّلتها ✓")}`, btns:[asUndoBtn()] }; }), asNo()], in:'done' };
 }
 const asGoalTxt = g => { const p = goalProg(g); return `${g.icon} ${g.name}: ${fmtNum(p.cur)}/${fmtNum(p.tot)} ${goalUnit(g)} (${Math.round(p.p * 100)}${tr("٪")})`; };
@@ -564,7 +564,7 @@ function asReply0(txt) {
   const tq = !AS_ADDV.test(n) && !AS_CAL.test(n) && !AS_EVW.test(n) && !/فاضي|فراغ/.test(n);
   if (tq && W(/(?:ال)?(?:وقت|ساعه|توقيت)|time/) && (!asParse(s).tm || /الان|الحين|الحالي|now|current/.test(n))) {
     const c = AS_CITY.find(x => asW(new RegExp(/(?:ب|ل|لل)?/.source + '(?:' + x[0].source + ')')).test(n));
-    if (c) { let v = ''; try { v = new Intl.DateTimeFormat('en-GB', { timeZone:c[1], hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).format(new Date()); } catch (e) {} if (v) { const w = c[0].exec(n)[0]; return { t:`${tr("الساعة الآن هناك (")}${w}): ${fmtTime(v)}`, in:'time' }; } }
+    if (c) { let v = ''; try { v = new Intl.DateTimeFormat('en-GB', { timeZone:c[1], hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).format(new Date()); } catch (e) { hush(e); } if (v) { const w = c[0].exec(n)[0]; return { t:`${tr("الساعة الآن هناك (")}${w}): ${fmtTime(v)}`, in:'time' }; } }
     if (/كم|وش|ايش|ما|هل|قول|الان|الحين|الحالي|عندك|what|now|current/.test(n) || n.split(' ').length < 3) return { t:`${/ (?:في|ب) ?\S/.test(n) && !/ في (?:الساعه|الوقت|اللحظه)/.test(n) ? tr("ما عندي توقيت ذاك المكان. ") : ''}${tr("الساعة عندك الحين ")}${fmtTime(hm(nowMin()))}`, in:'time' };
   }
   if (tq && W(/(?:ال|ب|بال)?تاريخ|اي يوم|يوم ايش|وش يوم|وش اليوم|ايش اليوم|شنو اليوم|ما هو اليوم|ما اليوم|يصادف|يوافق|يقع|date|what day|which day/) && !/متي|خلص|انتهاء/.test(n)) { const q = asParse(s), k = q.dk && !/^(?:هل )?(?:ال)?يوم .*(?:صح|ولا لا|ام لا)|^هل (?:ال)?يوم/.test(n) ? q.k : todayKey(); return { t:`${asDay(k) === fmtK(F_DAY, k) ? '' : asDay(k) + ' '}${fmtK(F_DAY, k)}${F_HIJRI ? `\n${fmtK(F_HIJRI, k)}` : ''}`, in:'date' }; }

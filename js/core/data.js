@@ -120,8 +120,8 @@ function normSlot(o) {
 }
 
 /* ================= profiles ================= */
-function profilesList() {
-  return Object.entries(S.all).filter(([, d]) => d && d.profile)
+function profilesList(all = S.all) {
+  return Object.entries(all).filter(([, d]) => d && d.profile)
     .sort((a, b) => (a[1].profile.createdAt || 0) - (b[1].profile.createdAt || 0) || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }
 function withPid(pid, fn) { const prev = S.pid; S.pid = pid; try { return fn(); } finally { S.pid = prev; } }
@@ -130,7 +130,7 @@ const newPid = () => randPid(S.all);
 function pickActive(fromStorage) {
   const valid = id => !!(id && PID_RE.test(id) && S.all[id] && S.all[id].profile);
   let stored = null;
-  try { stored = localStorage.getItem(activeKey()); } catch (e) {}
+  try { stored = localStorage.getItem(activeKey()); } catch (e) { hush(e); }
   if (!fromStorage && valid(S.pid)) return;
   if (valid(stored)) { S.pid = stored; return; }
   if (valid(S.pid)) return;
@@ -139,7 +139,7 @@ function pickActive(fromStorage) {
 }
 function setActive(pid) {
   S.pid = pid;
-  try { localStorage.setItem(activeKey(), pid); } catch (e) {}
+  try { localStorage.setItem(activeKey(), pid); } catch (e) { hush(e); }
   Object.assign(S.ui, { tab:'home', manage:false, day:todayKey(), follow:true, month:monthOf(todayKey()), stat:'all', bandPrev:null, bandIntro:false, archOpen:false });
 }
 function nextAvatar() {

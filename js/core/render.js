@@ -98,7 +98,7 @@ function renderPage() {
   afterRender();
   if (fk) {
     const el = app.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
-    if (el && !el.disabled) { try { el.focus({ preventScroll:true }); } catch (e) {} }
+    if (el && !el.disabled) { try { el.focus({ preventScroll:true }); } catch (e) { hush(e); } }
   }
 }
 function softRender() {
@@ -135,7 +135,7 @@ function afterRender() {
   ASKQ = q;
   if (S.profile && S.ui.tab === 'stats') {
     const pc = document.querySelector('.chips [aria-pressed="true"]');
-    if (pc && pc.scrollIntoView) { try { pc.scrollIntoView({ block:'nearest', inline:'nearest' }); } catch (e) {} }
+    if (pc && pc.scrollIntoView) { try { pc.scrollIntoView({ block:'nearest', inline:'nearest' }); } catch (e) { hush(e); } }
   }
 }
 let ASKQ = '', toastT = 0, toastEl = null;

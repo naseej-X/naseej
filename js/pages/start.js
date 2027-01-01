@@ -33,7 +33,7 @@ function viewOnboarding() {
 }
 
 const introSeen = () => { try { return localStorage.getItem('naseej.intro') === '1'; } catch (e) { return false; } };
-const introDone = () => { try { localStorage.setItem('naseej.intro', '1'); } catch (e) {} };
+const introDone = () => { try { localStorage.setItem('naseej.intro', '1'); } catch (e) { hush(e); } };
 /* ================= ownership mark ================= */
 const ownerFooter = () => `<footer class="owner">© ${OWNER_YEAR} <bdi><b>${esc(OWNER_NAME)}</b></bdi>${tr(". جميع الحقوق محفوظة.")}<br>${tr("نسيج لتتبّع العادات · ")}<a href="${PRIVACY_URL}" target="_blank" rel="noopener">${tr("سياسة الخصوصية")}</a></footer>`;
 
@@ -49,9 +49,9 @@ function viewAuth() {
     body:`<div class="seg" role="group" aria-label="${tr("الحساب")}">${[['signup', tr("حساب جديد")], ['signin', tr("عندي حساب")]].map(([v, n]) => `<button type="button" data-act="auth-mode" data-v="${v}" data-fk="auth-mode-${v}" aria-pressed="${a.mode === v}">${n}</button>`).join('')}</div>
       <label style="margin-top:22px"><span class="sr-only">${tr("البريد الإلكتروني")}</span><input class="ob-line" id="au-email" data-fk="au-email" type="email" dir="ltr" autocomplete="email" inputmode="email" placeholder="name@example.com" value="${esc(a.email)}"></label>${msg}`,
     acts:acts(['auth-next', tr("التالي")]) });
-  if (a.step === 'pass') return askView({ q:'auth-pass', color:'plum', dots:[2, 2], title:up ? tr("اختر كلمة مرور") : tr("كلمة المرور"), lead:`<bdi dir="ltr">${esc(a.email.trim())}</bdi>${up ? tr("، 6 أحرف على الأقل.") : ''}`,
+  if (a.step === 'pass') return askView({ q:'auth-pass', color:'plum', dots:[2, 2], title:up ? tr("اختر كلمة مرور") : tr("كلمة المرور"), lead:`<bdi dir="ltr">${esc(a.email.trim())}</bdi>`,
     body:`<input type="email" autocomplete="username" value="${esc(a.email.trim())}" readonly hidden>
-      <label><span class="sr-only">${tr("كلمة المرور")}</span><span class="pw"><input class="ob-line" id="au-pass" data-fk="au-pass" type="${a.showPw ? 'text' : 'password'}" dir="ltr" autocomplete="${up ? 'new-password' : 'current-password'}" value="${esc(AUTH_PW)}"><button type="button" class="pw-eye" data-act="auth-eye" data-fk="auth-eye" aria-label="${a.showPw ? tr("إخفاء كلمة المرور") : tr("إظهار كلمة المرور")}" aria-pressed="${a.showPw}">${a.showPw ? SV.eyeOff : SV.eye}</button></span></label>${msg}
+      <label><span class="sr-only">${tr("كلمة المرور")}</span><span class="pw"><input class="ob-line" id="au-pass" data-fk="au-pass" type="${a.showPw ? 'text' : 'password'}" dir="ltr" autocomplete="${up ? 'new-password' : 'current-password'}" value="${esc(AUTH_PW)}"><button type="button" class="pw-eye" data-act="auth-eye" data-fk="auth-eye" aria-label="${a.showPw ? tr("إخفاء كلمة المرور") : tr("إظهار كلمة المرور")}" aria-pressed="${a.showPw}">${a.showPw ? SV.eyeOff : SV.eye}</button></span></label>${up ? pwMeter() : ''}${msg}
       ${up ? '' : `<p class="ob-alt"><button type="button" class="linkbtn" data-act="auth-reset" data-fk="auth-reset"${dis}>${tr("نسيت كلمة المرور؟")}</button></p>`}
       <p class="ob-alt">${up ? tr("لديك حساب؟") : tr("ليس لديك حساب؟")} <button type="button" class="linkbtn" data-act="auth-mode" data-v="${up ? 'signin' : 'signup'}" data-fk="auth-mode">${up ? tr("تسجيل الدخول") : tr("إنشاء حساب")}</button></p>`,
     acts:acts(['auth-submit', up ? tr("إنشاء الحساب") : tr("تسجيل الدخول")]) });

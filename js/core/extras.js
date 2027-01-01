@@ -60,7 +60,7 @@ function riskBanner() {
 const fxOn = k => { try { return localStorage.getItem('naseej.fx.' + k) !== '0'; } catch (e) { return true; } };
 let FXC = null;
 function fx(kind) {
-  if (fxOn('vib')) { try { if (navigator.vibrate) navigator.vibrate(kind === 'full' ? [30, 50, 30, 50, 70] : 18); } catch (e) {} }
+  if (fxOn('vib')) { try { if (navigator.vibrate) navigator.vibrate(kind === 'full' ? [30, 50, 30, 50, 70] : 18); } catch (e) { hush(e); } }
   if (!fxOn('snd')) return;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -74,7 +74,7 @@ function fx(kind) {
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
       o.connect(g).connect(FXC.destination); o.start(t); o.stop(t + 0.26);
     });
-  } catch (e) {}
+  } catch (e) { hush(e); }
 }
 /* after something is ticked off: a short sound, or the longer one when the whole day is complete */
 function celebrate(before, after, isToday) {
@@ -98,7 +98,7 @@ function installSection() {
   return `<div class="section"><h3>${tr("نسيج كتطبيق")}</h3><p class="note">${PWA_EV ? tr("ثبّت نسيج على جهازك ليفتح بأيقونته مثل أي تطبيق.") : ios ? tr("في سفاري: اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».") : tr("من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».")}</p>${PWA_EV ? `<div class="row-btns"><button type="button" class="btn btn-primary btn-sm" data-act="install" data-fk="install">${SV.download}${tr("تثبيت نسيج")}</button></div>` : ''}</div>`;
 }
 let NDONE = null;
-try { const q = new URLSearchParams(location.search).get('done'); if (q) { NDONE = q; history.replaceState(null, '', location.pathname); } } catch (e) {}
+try { const q = new URLSearchParams(location.search).get('done'); if (q) { NDONE = q; history.replaceState(null, '', location.pathname); } } catch (e) { hush(e); }
 /* "pid~habit~day" sent by the notification button; waits until the data is loaded */
 function applyNotifDone() {
   if (!NDONE || !S.profile || S.sync.loading || !(S.sync.mode === 'cloud' || S.sync.mode === 'local')) return;
@@ -121,5 +121,5 @@ function applyNotifDone() {
 }
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.naseejDone) { NDONE = String(e.data.naseejDone); applyNotifDone(); } });
-  try { navigator.serviceWorker.startMessages(); } catch (e) {}
+  try { navigator.serviceWorker.startMessages(); } catch (e) { hush(e); }
 }

@@ -42,9 +42,9 @@ function checkBadges() {
   if (!S.profile) return;
   const st = badgeStats(), got = BADGES.filter(b => st[b[4]] >= b[5]).map(b => b[0]);
   let seen = null;
-  try { seen = JSON.parse(localStorage.getItem(badgeKey()) || 'null'); } catch (e) {}
+  try { seen = JSON.parse(localStorage.getItem(badgeKey()) || 'null'); } catch (e) { hush(e); }
   const fresh = Array.isArray(seen) ? got.filter(id => !seen.includes(id)) : [];
-  try { localStorage.setItem(badgeKey(), JSON.stringify([...new Set([...(Array.isArray(seen) ? seen : []), ...got])])); } catch (e) {}
+  try { localStorage.setItem(badgeKey(), JSON.stringify([...new Set([...(Array.isArray(seen) ? seen : []), ...got])])); } catch (e) { hush(e); }
   if (fresh.length) { const b = BADGES.find(x => x[0] === fresh[fresh.length - 1]); toast(tr("🏅 وسام جديد: ") + b[3] + ' ' + b[1]); }
 }
 function badgesSection() {

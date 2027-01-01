@@ -7,7 +7,7 @@ function tr(s) {
   if (!k || !Object.prototype.hasOwnProperty.call(EN, k)) return s;
   return s.slice(0, s.indexOf(k.charAt(0))) + EN[k] + s.slice(s.lastIndexOf(k.charAt(k.length - 1)) + 1);
 }
-function setLang(v) { try { localStorage.setItem('naseej.lang', v); } catch (e) {} location.reload(); }
+function setLang(v) { try { localStorage.setItem('naseej.lang', v); } catch (e) { hush(e); } location.reload(); }
 const langSwitch = () => `<div class="lang-sw" role="group" aria-label="Language / اللغة"><button type="button" data-act="lang" data-v="ar" aria-pressed="${!IS_EN}" lang="ar">العربية</button><button type="button" data-act="lang" data-v="en" aria-pressed="${IS_EN}" lang="en">English</button></div>`;
 const PRIVACY_URL = IS_EN ? 'privacy-en.html' : 'privacy.html';
 if (IS_EN) {

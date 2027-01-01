@@ -12,14 +12,14 @@ document.documentElement.lang = LANG;
 document.documentElement.dir = IS_EN ? 'ltr' : 'rtl';
 let EN = null;
 const PARTS = {
-  en:[['lang/en.js', 'gVS4LV1R7FjGUe9zId3I6m9JaiFbO0qzeL8jlb3bwH8=']],
+  en:[['lang/en.js', 'sbUrdcu5r7f6jxVe87zW7Q3r9uUKVDLgo8DinR3X5hs=']],
   firebase:[['lib/firebase-12.19.0/firebase-app-compat.js', 'amCsiXYtjBhcpD+rs9JJfEMXrpMxh+rtiuoPpasCwiE='], ['lib/firebase-12.19.0/firebase-auth-compat.js', 'G6n5lGn4jAITxVCpkaDZGIejTB1ZexniALPq37ocqZk='], ['lib/firebase-12.19.0/firebase-firestore-compat.js', '73Gwp7xOcMFg+Hi0alh+CoxET2xbHJtsNLi3Ai4Nz3w=']],
-  build:[['js/build/art.js', 'G04QXpM1NQQhvYG953WKl9G8Mgr8svk1TgAAK3uc7pQ='], ['js/build/view.js', 'gwhjZb7cBN9QeKr7SPOQtQokbMbTxM95KXixdAH5L4s=']],
-  assistant:[['js/assistant/understand.js', 'kdaNNR0i6u6jczspRIt6AOkiwClSr95HfqfFljRbU2k='], ['js/assistant/reply.js', 'ch5YUwfdPI2pFnSQlwaQUzLbzVDFNBrbNjEMd9/bbQs='], ['js/assistant/voice.js', 'jFrk7WGhlke+PtwuK2vFFqAYzL+LGq39pVfr9oLwkPM=']],
+  build:[['js/build/art.js', 'G04QXpM1NQQhvYG953WKl9G8Mgr8svk1TgAAK3uc7pQ='], ['js/build/view.js', 'A7JNlUBodYmt4YCanYRT0YMYByDo7iYB12F74DJS9SU=']],
+  assistant:[['js/assistant/understand.js', 'kdaNNR0i6u6jczspRIt6AOkiwClSr95HfqfFljRbU2k='], ['js/assistant/reply.js', 'khpxr/EjU9DZNBZoVA3rn4lTJQBeP+qDTeNFf91kdyQ='], ['js/assistant/voice.js', 'AoH+x4vROOVWkBr1ijOs9d4sUHHB6/1NYgFEDHqtU5o=']],
   tasks:[['js/shapes/tasks.js', 'q4c9Wp2l8ySrUE2dtt2tstNafAtTnS/q8uv0kBGl4CA=']],
   cal:[['js/shapes/calendar.js', 'BD7nN85ksLrPP6XXwK84ffmax/dkxlvJkBuz6b0ZUlQ=']],
   shapes:[['js/shapes/previews.js', 'b/grLzVKs3z1tI52wtY9ioutrGNcHB9FYGL0+DpelKc=']],
-  share:[['js/pages/share.js', '+exU01pW88BlIxEgBEF3D5H3jktrIGVlJjmiPVyc8Lc=']]
+  share:[['js/pages/share.js', 'Oqibh+qmOFJ0LE3xNnbIa30Ah0cROb1tFkiorcqyIIQ=']]
 };
 /* the same address is never used for two versions of a file, so an old copy cannot mix with a new page */
 const partUrl = ([f, h]) => f + '?v=' + h.replace(/\W/g, '').slice(0, 10);

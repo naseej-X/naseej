@@ -95,12 +95,12 @@ function sheetBz() {
     `<button type="button" class="btn btn-primary btn-block" data-act="bz-start" data-fk="bz-start">${tr("ابدأ البناء")}</button>`];
 }
 try { const o = JSON.parse(localStorage.getItem(BS_KEY) || 'null'); if (o && BZM[o.k] && o.total > 0 && PID_RE.test(o.pid) && KEY_RE.test(o.day)) { BS = o; if (BS.end) bsPause(BS.aw || BS.hb || Date.now(), 1); } } catch (e) { BS = null; }
-function bsSave() { try { if (BS) localStorage.setItem(BS_KEY, JSON.stringify(BS)); else localStorage.removeItem(BS_KEY); } catch (e) {} }
+function bsSave() { try { if (BS) localStorage.setItem(BS_KEY, JSON.stringify(BS)); else localStorage.removeItem(BS_KEY); } catch (e) { hush(e); } }
 function bsLeft() { return BS ? (BS.end ? Math.max(0, (BS.end - Date.now()) / 1000) : BS.left) : 0; }
 /* stop the clock as it stood at a moment; being away for over a minute costs a star */
 function bsPause(at, away) { if (!BS || !BS.end) return; BS.left = Math.min(BS.total, Math.max(0, (BS.end - at) / 1000)); BS.end = null; BS.aw = 0; if (away && Date.now() - at > BS_AWAY && BS.left > 0) { BS.lv = (BS.lv || 0) + 1; BS.out = 1; } bsSave(); }
 async function bsWake(on) {
-  try { if (!on) { if (BSW) { const w = BSW; BSW = null; await w.release(); } return; } if (navigator.wakeLock && !BSW && document.visibilityState === 'visible') { const w = await navigator.wakeLock.request('screen'); if (BS && BS.end) { BSW = w; w.addEventListener('release', () => { if (BSW === w) BSW = null; }); } else w.release(); } } catch (e) {}
+  try { if (!on) { if (BSW) { const w = BSW; BSW = null; await w.release(); } return; } if (navigator.wakeLock && !BSW && document.visibilityState === 'visible') { const w = await navigator.wakeLock.request('screen'); if (BS && BS.end) { BSW = w; w.addEventListener('release', () => { if (BSW === w) BSW = null; }); } else w.release(); } } catch (e) { hush(e); }
 }
 function bsRun() { if (!BS) return; BS.end = Date.now() + BS.left * 1000; BS.hb = Date.now(); BS.out = 0; bsSave(); bsWake(1); bsShow(); }
 function bsStart() {
@@ -163,7 +163,7 @@ function bsEnd(full) {
     BSR = { k:o.k, pid:o.pid, secs, full, got, stars, first:got && !b0.t, seal:got && !all0 && bzRegDone(r, z1) ? r.id : '', next:got ? bzCur(z1) : null, br:Math.max(0, bzBricks(z1) - br0), p:bzP(o.k, z1), left:need - bzB(o.k, z1).s };
   });
   if (!full && !BSR.got && secs < 60) { BSR = null; const d = $('#dlg-build'); if (d.open) d.close(); render(); toast(tr("أنهيت الجلسة")); return; }
-  if (full) { tmBeep(); try { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } catch (e) {} } if (BSR.got) fx('full');
+  if (full) { tmBeep(); try { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } catch (e) { hush(e); } } if (BSR.got) fx('full');
   render(); bsShow();
 }
 function bsResult() {

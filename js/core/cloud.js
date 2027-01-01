@@ -42,7 +42,7 @@ function authMsg(e) {
     'auth/invalid-credential': tr("البريد الإلكتروني أو كلمة المرور غير صحيحة."),
     'auth/invalid-login-credentials': tr("البريد الإلكتروني أو كلمة المرور غير صحيحة."),
     'auth/email-already-in-use': tr("هذا البريد مسجّل من قبل، ويمكن تسجيل الدخول به."),
-    'auth/weak-password': tr("كلمة المرور ضعيفة، يلزم 6 أحرف على الأقل."),
+    'auth/weak-password': tr("كلمة المرور ضعيفة، يلزم 8 أحرف على الأقل."),
     'auth/missing-password': tr("كلمة المرور مطلوبة."),
     'auth/too-many-requests': tr("محاولات كثيرة متتالية. يمكن المحاولة بعد قليل."),
     'auth/network-request-failed': tr("تعذّر الاتصال بالإنترنت."),
@@ -56,6 +56,22 @@ function authMsg(e) {
   const c = String((e && e.code) || '');
   return M[c] || (c.startsWith('auth/api-key-not-valid') ? M['auth/invalid-api-key'] : tr("تعذّر إكمال العملية. يمكن المحاولة مرة أخرى."));
 }
+/* for new accounts only: whoever has an account signs in with the password they already have */
+const PW_MIN = 8;
+/* 0 nothing yet, 1 short or easy to guess, 2 fair, 3 strong */
+function pwScore(p, mail) {
+  if (!p) return 0;
+  const l = p.toLowerCase(), name = String(mail || '').split('@')[0].toLowerCase();
+  let run = 0;
+  for (let i = 1; i < l.length; i++) { const d = l.charCodeAt(i) - l.charCodeAt(i - 1); if (Math.abs(d) <= 1) run++; }
+  if (p.length < PW_MIN || new Set(l).size < 5 || run > l.length * .6 || /^(.{1,5})\1+.?$/.test(l) || /pass|qwert|asdf|zxcv|admin|welcome|iloveyou|naseej|نسيج/.test(l) || (name.length > 3 && l.includes(name))) return 1;
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^a-zA-Z\d]/].filter(r => r.test(p)).length;
+  return p.length >= 14 || (p.length >= 10 && kinds >= 3) ? 3 : 2;
+}
+const pwMeter = () => {
+  const n = pwScore(AUTH_PW, S.ui.auth.email), left = PW_MIN - AUTH_PW.length;
+  return `<div class="pw-m" id="pw-m" data-n="${n}"><span aria-hidden="true"><i></i><i></i><i></i></span><p role="status">${!n ? tr("8 أحرف على الأقل، والأطول أقوى.") : left > 0 ? tr("قصيرة، كمّلها إلى 8 أحرف.") : [tr("ضعيفة، سهل أحد يخمّنها."), tr("متوسطة، زدها طولاً أو رموزاً."), tr("قوية")][n - 1]}</p></div>`;
+};
 function authFail(msg) { const a = S.ui.auth; a.err = msg; a.info = ''; }
 async function authGoogle() {
   if (!FB.auth || S.ui.auth.busy) return;
@@ -96,7 +112,7 @@ async function authSubmit() {
   const a = S.ui.auth, email = a.email.trim(), up = a.mode === 'signup';
   if (!mailOk(email)) { authStep('email'); authFail(tr("صيغة البريد الإلكتروني غير صحيحة.")); render(); return; }
   if (!AUTH_PW) { authFail(tr("كلمة المرور مطلوبة.")); render(); return; }
-  if (up && AUTH_PW.length < 6) { authFail(tr("كلمة المرور قصيرة، يلزم 6 أحرف على الأقل.")); render(); return; }
+  if (up && AUTH_PW.length < PW_MIN) { authFail(tr("كلمة المرور قصيرة، يلزم 8 أحرف على الأقل.")); render(); return; }
   a.err = ''; a.info = ''; a.busy = true; render();
   try {
     if (up) await FB.auth.createUserWithEmailAndPassword(email, AUTH_PW);
@@ -119,7 +135,7 @@ async function settleWrites() {
   for (let i = 0; i < 20 && (C.dirty.size || C.inflight.size); i++) await sleep(200);
 }
 function forgetDevice(uid) {
-  try { localStorage.removeItem(LS_PREFIX + uid); localStorage.removeItem(LS_ACTIVE + uid); } catch (e) {}
+  try { localStorage.removeItem(LS_PREFIX + uid); localStorage.removeItem(LS_ACTIVE + uid); } catch (e) { hush(e); }
 }
 async function signOutNow(skipCheck) {
   if (!FB.auth || !FB.user) return;
@@ -163,7 +179,7 @@ function resetSession() {
   C.db = null; C.uid = null;
   stopLive();
   C.dirty.clear(); C.inflight.clear(); C.failed.clear(); C.unsynced = new Set();
-  C.srv = new Map(); C.base = new Map(); C.seen = new Map();
+  C.srv = new Map(); C.base = new Map(); C.seen = new Map(); TAB = { key:'', raw:null };
   S.all = {}; S.pid = 'main';
   S.sync.loading = false; S.sync.reason = '';
   Object.assign(S.ui, { tab:'home', manage:false, day:todayKey(), follow:true, month:monthOf(todayKey()), stat:'all', ob:null,
@@ -174,7 +190,7 @@ function resetSession() {
 async function onUser(u) {
   if (u && FB.user && u.uid === FB.user.uid) return;
   /* the next person on this device is asked again */
-  if (!u && FB.user) { try { localStorage.removeItem(AS_HK); } catch (e) {} asHQSet([]); }
+  if (!u && FB.user) { try { localStorage.removeItem(AS_HK); } catch (e) { hush(e); } asHQSet([]); }
   FB.user = u || null;
   resetSession();
   if (u) signing(false);
@@ -205,17 +221,17 @@ async function onUser(u) {
   softRender();
 }
 /* remembered for this tab only: Google may take the page away and bring it back in the middle of signing in */
-function signing(on) { try { if (on) sessionStorage.setItem('naseej.signing', '1'); else sessionStorage.removeItem('naseej.signing'); } catch (e) {} }
+function signing(on) { try { if (on) sessionStorage.setItem('naseej.signing', '1'); else sessionStorage.removeItem('naseej.signing'); } catch (e) { hush(e); } }
 async function guestUp() {
   signing(true);
   const show = () => { if (FB.user) return; S.sync.mode = 'auth'; S.ui.auth.fatal = !FB.auth; authStep('start'); };
-  if (!FB.auth) { toast(tr("جارٍ التحميل…")); try { await need('firebase'); await startAuth(); } catch (e) {} }
+  if (!FB.auth) { toast(tr("جارٍ التحميل…")); try { await need('firebase'); await startAuth(); } catch (e) { hush(e); } }
   show();
 }
 async function connect() {
   if (!AUTH_ON) {
     let skip = false;
-    try { skip = localStorage.getItem('naseej.skipAuth') === '1'; } catch (e) {}
+    try { skip = localStorage.getItem('naseej.skipAuth') === '1'; } catch (e) { hush(e); }
     if (skip || guestOn()) return useLocal('none');
     S.sync.mode = 'auth';
     render();
@@ -231,7 +247,7 @@ function startAuth() {
   const auth = firebase.auth();
   FB.fs = firebase.firestore();
   FB.auth = auth;
-  try { auth.useDeviceLanguage(); } catch (e) {}
+  try { auth.useDeviceLanguage(); } catch (e) { hush(e); }
   auth.getRedirectResult().catch(e => { authFail(authMsg(e)); if (S.sync.mode === 'auth') render(); });
   return new Promise(ok => auth.onAuthStateChanged(u => { onUser(u); ok(); }));
 }

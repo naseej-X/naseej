@@ -10,14 +10,14 @@ async function showNote(title, body, tag, more) {
       const reg = await navigator.serviceWorker.getRegistration();
       if (reg) { await reg.showNotification(title, { ...opts, ...more }); return true; }
     }
-  } catch (e) {}
+  } catch (e) { hush(e); }
   try { const n = new Notification(title, opts); n.onclick = () => window.focus(); return true; } catch (e) { return false; }
 }
 function checkReminders() {
   if (!S.profile || !notifActive()) return;
   const now = new Date(), k = todayKey(), nm = now.getHours() * 60 + now.getMinutes();
   let sent = {};
-  try { sent = JSON.parse(localStorage.getItem('naseej.notified') || '{}') || {}; } catch (e) {}
+  try { sent = JSON.parse(localStorage.getItem('naseej.notified') || '{}') || {}; } catch (e) { hush(e); }
   if (sent.k !== k || !Array.isArray(sent.ids)) sent = { k, ids:[] };
   let changed = false;
   active().forEach(h => {
@@ -46,7 +46,7 @@ function checkReminders() {
     showNote(evIco(o.ev.title) + ' ' + o.ev.title, w, 'naseej-' + o.ev.id);
     if (document.visibilityState === 'visible') toast(`⏰ ${o.ev.title}: ${w}`);
   });
-  if (changed) { try { localStorage.setItem('naseej.notified', JSON.stringify(sent)); } catch (e) {} }
+  if (changed) { try { localStorage.setItem('naseej.notified', JSON.stringify(sent)); } catch (e) { hush(e); } }
 }
 setInterval(checkReminders, 30000);
 setTimeout(checkReminders, 4000);
@@ -55,7 +55,7 @@ async function enableNotif() {
   let p = Notification.permission;
   if (p === 'default') { try { p = await Notification.requestPermission(); } catch (e) { p = 'denied'; } }
   if (p !== 'granted') { toast(tr("لم يُسمح بالإشعارات. يمكن السماح بها من إعدادات المتصفح لهذا الموقع.")); render(); return; }
-  try { localStorage.setItem('naseej.notify', '1'); } catch (e) {}
+  try { localStorage.setItem('naseej.notify', '1'); } catch (e) { hush(e); }
   render();
   toast(tr("التذكيرات مفعّلة، وتصل ما دام نسيج مفتوحاً"));
   checkReminders();
@@ -121,7 +121,7 @@ async function dataLoad(file) {
   const bad = () => toast(tr("هذا الملف مو نسخة من نسيج."));
   if (file.size > 2e7) return bad();
   let o = null;
-  try { o = JSON.parse(await file.text()); } catch (e) {}
+  try { o = JSON.parse(await file.text()); } catch (e) { hush(e); }
   if (!o || o.app !== 'naseej' || !o.profiles || typeof o.profiles !== 'object') return bad();
   const all = Object.entries(o.profiles).filter(([pid]) => PID_RE.test(pid)).map(([pid, d]) => [pid, normSlot(d)]).filter(([, d]) => d.profile);
   if (!all.length) return bad();

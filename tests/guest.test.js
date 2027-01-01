@@ -86,7 +86,7 @@ T('focus',await p.evaluate(()=>document.activeElement.id==='au-pass'));
 await p.fill('#au-pass','123');
 await ck(p,'auth-submit');
 T('short',(await p.textContent('#au-err')).length>3);
-await p.fill('#au-pass','secret1');
+await p.fill('#au-pass','secret12');
 await ck(p,'auth-submit');
 await p.waitForTimeout(80);
 T('taken said',(await p.textContent('#au-err')).length>3&&await q(p)==='auth-pass');

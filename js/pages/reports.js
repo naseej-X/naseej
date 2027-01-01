@@ -88,7 +88,7 @@ const mrKey = mk => 'naseej.mr.' + S.pid + '.' + mk;
 function monthReportCard() {
   const t = todayKey(), mk = addMonths(monthOf(t), -1);
   if (+t.slice(8) > 5 || mk < firstMonth()) return '';
-  try { if (localStorage.getItem(mrKey(mk))) return ''; } catch (e) {}
+  try { if (localStorage.getItem(mrKey(mk))) return ''; } catch (e) { hush(e); }
   if (monthReport(mk).rate == null) return '';
   return `<section class="wrev wrev--card"><div class="wrev-h"><h2>${tr("تقرير ")}${esc(fmtMonth(mk))}</h2><button type="button" class="ibtn" data-act="mr-hide" data-v="${mk}" data-fk="mr-hide" aria-label="${tr("إخفاء التقرير")}">${SV.close}</button></div>${monthHtml(mk)}</section>`;
 }

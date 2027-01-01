@@ -94,7 +94,7 @@ const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const IMG_RE = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function mkFmt(locs, opts) { for (const l of locs) { try { return new Intl.DateTimeFormat(l, opts); } catch (e) {} } return null; }
+function mkFmt(locs, opts) { for (const l of locs) { try { return new Intl.DateTimeFormat(l, opts); } catch (e) { hush(e); } } return null; }
 const F_DAY_S = mkFmt([LOC + '-u-ca-gregory-nu-latn', LOC], {weekday:'short', day:'numeric', month:'short'});
 const F_DAY = mkFmt([LOC + '-u-ca-gregory-nu-latn', LOC], {weekday:'long', day:'numeric', month:'long'});
 const F_MSHORT = mkFmt([LOC + '-u-ca-gregory-nu-latn', LOC], {month:'short'});
@@ -197,7 +197,7 @@ Object.defineProperty(S, 'profile', { get: () => slot().profile, set: v => { slo
 Object.defineProperty(S, 'habits', { get: () => slot().habits, set: v => { slot().habits = v; } });
 Object.defineProperty(S, 'logs', { get: () => slot().logs, set: v => { slot().logs = v; } });
 const C = { db:null, uid:null, dl:null, dirty:new Set(), inflight:new Set(), failed:new Set(), unsynced:new Set(), srv:new Map(), base:new Map(), seen:new Map(), off:null, timer:0 };
-const VERSION = '2.2';
+const VERSION = '2.3';
 const LS_PREFIX = 'naseej.v1:';
 const LS_ACTIVE = 'naseej.active:';
 const LS_THEME = 'naseej.theme';

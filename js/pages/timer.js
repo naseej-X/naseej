@@ -1,8 +1,8 @@
 'use strict';
 /* ================= habit timer ================= */
 let TM = null;
-try { const o = JSON.parse(localStorage.getItem('naseej.timer') || 'null'); if (o && o.hid && o.total > 0 && KEY_RE.test(o.k)) TM = o; } catch (e) {}
-function tmSave() { try { if (TM) localStorage.setItem('naseej.timer', JSON.stringify(TM)); else localStorage.removeItem('naseej.timer'); } catch (e) {} }
+try { const o = JSON.parse(localStorage.getItem('naseej.timer') || 'null'); if (o && o.hid && o.total > 0 && KEY_RE.test(o.k)) TM = o; } catch (e) { hush(e); }
+function tmSave() { try { if (TM) localStorage.setItem('naseej.timer', JSON.stringify(TM)); else localStorage.removeItem('naseej.timer'); } catch (e) { hush(e); } }
 const tmLeft = () => TM ? (TM.end ? Math.max(0, (TM.end - Date.now()) / 1000) : TM.left) : 0;
 const tmFmt = sec => { sec = Math.ceil(sec); const m = Math.floor(sec / 60), x = sec % 60; return pad(m) + ':' + pad(x); };
 const tmHabit = () => TM && S.all[TM.pid] ? (S.all[TM.pid].habits || []).find(h => h.id === TM.hid) : null;
@@ -47,7 +47,7 @@ setInterval(tmTick, 500);
 function tmMain() {
   if (!TM) return;
   if (TM.end) { TM.left = tmLeft(); TM.end = null; }
-  else { TM.end = Date.now() + TM.left * 1000; if (window.Notification && Notification.permission === 'default' && notifOn()) { try { Notification.requestPermission(); } catch (e) {} } }
+  else { TM.end = Date.now() + TM.left * 1000; if (window.Notification && Notification.permission === 'default' && notifOn()) { try { Notification.requestPermission(); } catch (e) { hush(e); } } }
   tmSave(); tmTick();
 }
 function tmBeep() {
@@ -55,8 +55,8 @@ function tmBeep() {
     const C2 = window.AudioContext || window.webkitAudioContext; if (!C2) return;
     const ac = new C2(), t0 = ac.currentTime;
     [0, 0.35, 0.7].forEach(dt => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.25, t0 + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.28); o.connect(g).connect(ac.destination); o.start(t0 + dt); o.stop(t0 + dt + 0.3); });
-    setTimeout(() => { try { ac.close(); } catch (e) {} }, 1500);
-  } catch (e) {}
+    setTimeout(() => { try { ac.close(); } catch (e) { hush(e); } }, 1500);
+  } catch (e) { hush(e); }
 }
 function tmFinish() {
   const o = TM, h = tmHabit();
@@ -65,7 +65,7 @@ function tmFinish() {
   if (d && d.open) d.close();
   if (h) withPid(o.pid, () => { const v = getVal(o.k, h.id); if (h.kind === 'count') setVal(o.k, h.id, v + 1); else if (v < 1) setVal(o.k, h.id, 1); });
   tmBeep();
-  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) { hush(e); }
   if (h && document.visibilityState !== 'visible' && notifSupported() && Notification.permission === 'granted') showNote('⏱ ' + h.name, tr("انتهى المؤقت وسُجّلت العادة ✓"), 'naseej-timer');
   render();
   tmTick();

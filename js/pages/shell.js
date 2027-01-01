@@ -186,7 +186,7 @@ const wrKey = a => 'naseej.wr.' + S.pid + '.' + a;
 function weekReviewCard() {
   const t = todayKey(), [a] = weekRange(1), [cs] = weekRange(0);
   if (daysBetween(cs, t) > 2) return '';
-  try { if (localStorage.getItem(wrKey(a))) return ''; } catch (e) {}
+  try { if (localStorage.getItem(wrKey(a))) return ''; } catch (e) { hush(e); }
   if (weekReview(1).rate == null) return '';
   return `<section class="wrev wrev--card">${weekReviewHtml(1, `<div class="wrev-h"><h2>${tr("مراجعة أسبوعك")}</h2><button type="button" class="ibtn" data-act="wr-hide" data-v="${a}" data-fk="wr-hide" aria-label="${tr("إخفاء المراجعة")}">${SV.close}</button></div>`)}</section>`;
 }

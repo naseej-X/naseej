@@ -86,6 +86,8 @@ body:has(.ob){background:var(--qb,#A8292B)}
 .ob .linkbtn{color:#fff;font-size:.95rem;min-height:40px}
 .ob-alt{margin-top:10px}
 .ob .pw-eye{color:#fff}
+.pw-m{margin-top:14px}.pw-m span{display:flex;gap:6px}.pw-m i{flex:1;height:6px;border-radius:3px;background:#fff4}.pw-m p{margin-top:6px;font-weight:500}
+.pw-m[data-n="1"] i:first-child,.pw-m[data-n="2"] i:not(:last-child),.pw-m[data-n="3"] i{background:#fff}
 .ob .note{color:var(--muted)}
 .ob-actions{position:sticky;bottom:0;z-index:2;display:flex;gap:10px;margin-top:auto;padding:16px 0 calc(20px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--q) 14px)}
 .ob-actions .btn-primary{flex:1}

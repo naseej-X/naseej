@@ -20,7 +20,7 @@ document.addEventListener('click', e => {
     case 'rest': pickRest(S.ui.day); break;
     case 'rest-off': setDayMeta(S.ui.day, '_r', ''); render(); toast(tr("أُلغي يوم الراحة")); break;
     case 'mood': { noteFlush(); const k = S.ui.day, cur = (dayRec(k) || {})._m || 0, nv = +v; setDayMeta(k, '_m', cur === nv ? 0 : nv); render(); break; }
-    case 'wr-hide': try { localStorage.setItem(wrKey(v), '1'); } catch (e) {} render(); break;
+    case 'wr-hide': try { localStorage.setItem(wrKey(v), '1'); } catch (e) { hush(e); } render(); break;
     case 'wr-nav': S.ui.wrOff = Math.max(1, (S.ui.wrOff || 1) + (+v)); render(); break;
     case 'timer': timerOpen(el.dataset.id); break;
     case 'timer-show': timerShow(); break;
@@ -60,7 +60,7 @@ document.addEventListener('click', e => {
     case 'sc-save': scOut(false); break;
     case 'sc-send': scOut(true); break;
     case 'sheet-close': closeSheet(); break;
-    case 'mr-hide': try { localStorage.setItem(mrKey(v), '1'); } catch (x) {} render(); break;
+    case 'mr-hide': try { localStorage.setItem(mrKey(v), '1'); } catch (x) { hush(x); } render(); break;
     case 'tk-open': openSheet({ t:'task', k:el.dataset.k, id:el.dataset.id }); break;
     case 'tk-tick': case 'tk-del': case 'tk-tomorrow': {
       const inS = SH && SH.t === 'task', k = inS ? SH.k : el.dataset.k, id = inS ? SH.id : el.dataset.id;
@@ -160,7 +160,7 @@ document.addEventListener('click', e => {
     case 'pf-type': if (PE) { PE.d.types = toggleType(PE.d.types, v); renderPE(); } break;
     case 'pf-add-all': if (PE) addSuggested(suggestedFor(PE.d.types).flatMap(g => g.hs).map(h => h.name)); break;
     case 'hijri': setPref({ hijri:!S.profile.hijri }); break;
-    case 'notif-toggle': if (notifActive()) { try { localStorage.removeItem('naseej.notify'); } catch (x) {} render(); toast(tr("أُوقفت التذكيرات")); } else enableNotif(); break;
+    case 'notif-toggle': if (notifActive()) { try { localStorage.removeItem('naseej.notify'); } catch (x) { hush(x); } render(); toast(tr("أُوقفت التذكيرات")); } else enableNotif(); break;
     case 'pf-save': saveProfile(); break;
     case 'pf-add': addSuggested([el.dataset.name]); break;
     case 'theme': setTheme(v); render(); break;
@@ -186,6 +186,8 @@ document.addEventListener('click', e => {
     case 'guest-up': guestUp(); break;
     case 'auth-eye': S.ui.auth.showPw = !S.ui.auth.showPw; render(); break;
     case 'sign-out': signOutNow(); break;
+    case 'err-copy': errCopy().then(ok => toast(ok ? tr("انتسخ التقرير") : tr("ما قدرت أنسخ التقرير"))); break;
+    case 'err-clear': ERRS = []; errSave(); render(); break;
     case 'del-account': deleteAccount(); break;
     case 'reload': location.reload(); break;
     case 'ob-emoji': S.ui.ob.avatar = { kind:'emoji', value:v }; render(); break;
@@ -203,7 +205,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target, id = t.id;
   if (id === 'au-email' || id === 'au-pass') {
-    if (id === 'au-email') S.ui.auth.email = t.value; else AUTH_PW = t.value;
+    if (id === 'au-email') S.ui.auth.email = t.value; else { AUTH_PW = t.value; const m = $('#pw-m'); if (m) m.outerHTML = pwMeter(); }
     if (S.ui.auth.err) { S.ui.auth.err = ''; const er = $('#au-err'); if (er) er.textContent = ''; }
     return;
   }
@@ -245,7 +247,7 @@ document.addEventListener('change', e => {
   if (id === 'ev-rm' && ED) { if (t.value === '') delete ED.h.rm; else ED.h.rm = +t.value; renderED(t); return; }
   if (id === 'as-miss') { asHelpSet(t.checked); return; }
   if (id === 'gd-hid' && GD) { GD.h.hid = t.value; return; }
-  if (t.dataset && t.dataset.fx) { try { localStorage.setItem('naseej.fx.' + t.dataset.fx, t.checked ? '1' : '0'); } catch (x) {} if (t.checked) fx('one'); return; }
+  if (t.dataset && t.dataset.fx) { try { localStorage.setItem('naseej.fx.' + t.dataset.fx, t.checked ? '1' : '0'); } catch (x) { hush(x); } if (t.checked) fx('one'); return; }
   if (id === 'cal-ws') { setPref({ weekStart:+t.value }); return; }
   if (id === 'tq-date') { render(); return; }
   if (id && id.startsWith('td-')) { sheetChange(id, t.value); return; }

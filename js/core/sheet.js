@@ -69,7 +69,7 @@ document.addEventListener('pointerdown', e => {
   const li = e.button === 0 && !DR && e.target.closest && e.target.closest(HOLD);
   if (li && li.parentElement.querySelectorAll(':scope > li[data-di]').length + (li.closest('[data-drop]') ? 1 : 0) > 1) {
     holdEnd();
-    HO = { li, x:e.clientX, y:e.clientY, pid:e.pointerId, t:setTimeout(() => { const o = HO; HO = null; if (!o || !o.li.isConnected) return; if (fxOn('vib')) { try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) {} } dragStart(o.li, { clientX:o.x, clientY:o.y, pointerId:o.pid }, false, true); }, 380) };
+    HO = { li, x:e.clientX, y:e.clientY, pid:e.pointerId, t:setTimeout(() => { const o = HO; HO = null; if (!o || !o.li.isConnected) return; if (fxOn('vib')) { try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) { hush(x); } } dragStart(o.li, { clientX:o.x, clientY:o.y, pointerId:o.pid }, false, true); }, 380) };
   }
 });
 const HOLD = '#app .hv > li[data-di],#app .groups .hlist > li[data-di],#app .tlines > li[data-di],#app .tcards > li[data-di]';

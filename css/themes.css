@@ -83,6 +83,11 @@
 .toast{position:fixed;inset-inline:0;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:60;width:max-content;max-width:calc(100% - 32px);margin:0 auto;padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:.9rem;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none}
 .toast.show{opacity:1;transform:none}
 @media (min-width:760px){.toast{bottom:28px}}
+/* something went wrong (js/core/errors.js) */
+.err-bar{position:fixed;inset-inline:0;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:70;width:calc(100% - 32px);max-width:420px;margin:0 auto;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:0 10px 30px #0003}
+.err-page{max-width:340px;margin:30vh auto 0;padding:0 16px;text-align:center}.err-page .row-btns{justify-content:center}
+.err-bar b,.err-page b{display:block}
+@media (min-width:760px){.err-bar{bottom:28px}}
 /* motion: a light press, messages sliding in, and the thread woven across a finished habit */
 .btn,.ibtn,.tab,.tck,.tchk,.hv-chk,.sd-t,.rg-t,.pl-t,.hx,.gtk,.chips button,.seg button,.as-q button,.as-bs button,.as-bs a,.as-mic,.stk,.pchip,.lang-b{transition:scale .14s ease-out}
 .btn:active,.ibtn:active,.tab:active,.tck:active,.tchk:active,.hv-chk:active,.sd-t:active,.rg-t:active,.pl-t:active,.hx:active,.chips button:active,.seg button:active,.as-q button:active,.as-bs button:active,.as-bs a:active,.as-mic:active,.stk:active,.pchip:active,.lang-b:active{scale:.95}
