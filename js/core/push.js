@@ -4,7 +4,7 @@
    A small service (tools/reminders.gs) reads what is due every minute and asks the browser's own notification service to show it.
    Needs an account; a guest's reminders still arrive only while Naseej is open.
    The key is the public half, made by setup() in tools/reminders.gs. While it is empty all of this is off. */
-let PUSH_KEY = '';
+let PUSH_KEY = 'BNR_Kw4_AdPAAvhWZYhLiOYVYFjgcorcz2Ve0m9nbrthy2cNPnRkHahPFNEDpGEwSFXPn6yjbh1kxPMfD6g1Ac8';
 const PUSH_LS = 'naseej.push', PUSH_DAYS = 14, PUSH_MAX = 400;
 let pushT = 0, pushBusy = null, pushAgain = false, pushOffNow = false, pushBad = false;
 const pushCan = () => !!PUSH_KEY && !DESK && 'serviceWorker' in navigator && 'PushManager' in window && notifSupported();
