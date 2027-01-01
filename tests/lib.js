@@ -2,9 +2,9 @@
    Everything happens on this computer; nothing reaches the real account service. */
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const policy = require('../tools/csp');
+const crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
-const TYPES = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.json':'application/json', '.png':'image/png' };
+const TYPES = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png' };
 
 /* runs in the page in place of the Firebase files */
 function fakeFirebase() {
@@ -54,24 +54,30 @@ function fakeFirebase() {
   window.firebase = { apps:[], initializeApp() { this.apps.push(1); }, auth:a, firestore:() => fs };
 }
 
-/* the real page, with its inner functions reachable from the tests */
-const OPEN = 'S,C,getVal,setVal,render,persist,persistIds,setTasks,tasksOf,setGoals,goalList,normSlot,docIdsOf,setActive,merge3,same,normDoc,docData,todayKey,setEvents,evList';
-function page(st) {
-  const s = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), at = '/* ================= boot ================= */';
-  if (!s.includes(at)) throw new Error('boot mark not found');
-  return policy('index.html', (st.patch || (x => x))(s).replace(at, `Object.assign(window, {${OPEN}});\n${at}`));
+/* the pretend Firebase has its own fingerprint, so the lists in load.js, sw.js and the page are corrected to match */
+const sha = t => crypto.createHash('sha256').update(t).digest('base64'), v = h => '?v=' + h.replace(/\W/g, '').slice(0, 10);
+const FB = ['app', 'auth', 'firestore'].map(x => `lib/firebase-12.19.0/firebase-${x}-compat.js`), fakeOf = f => /app-compat/.test(f) ? `(${fakeFirebase})()` : '/* */';
+function served(f, real) {
+  const raw = fs.readFileSync(path.join(ROOT, f));
+  if (real || !/^(index\.html|sw\.js|js\/load\.js)$/.test(f)) return !real && FB.includes(f) ? fakeOf(f) : raw;
+  const swap = (t, a, b) => t.replaceAll(a, b).replaceAll(v(a), v(b));
+  const fix = t => FB.reduce((t, x) => swap(t, sha(fs.readFileSync(path.join(ROOT, x))), sha(fakeOf(x))), t);
+  if (f === 'js/load.js') return fix(raw.toString());
+  const l = fs.readFileSync(path.join(ROOT, 'js/load.js')), t = swap(raw.toString(), sha(l), sha(fix(l.toString())));
+  return f === 'index.html' ? t : fix(t).replace(/('':)'[^']*'/, `$1'${sha(served('index.html'))}'`);
 }
 
 async function start({ real } = {}) {
-  const st = { up:true, firebase:true, db:new Map(), ver:new Map(), writes:0, lag:0 }, pages = new Set();
+  const st = { up:true, firebase:true, db:new Map(), ver:new Map(), writes:0, lag:0, asked:[] }, pages = new Set();
   const srv = http.createServer((q, r) => {
     if (!st.up) return q.socket.destroy();
     const u = new URL(q.url, 'http://x'), f = path.normalize(path.join(ROOT, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname)));
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end(); }
     r.setHeader('Content-Type', TYPES[path.extname(f)] || 'application/octet-stream');
-    if (/firebase-\w+-compat/.test(f)) { if (!st.firebase) { r.writeHead(503); return r.end(); } if (!real) return r.end(/app-compat/.test(f) ? `(${fakeFirebase})()` : ''); }
-    if (path.basename(f) === 'index.html') return r.end(page(st));
-    r.end(fs.readFileSync(f));
+    const n = path.relative(ROOT, f); st.asked.push(n);
+    if (FB.includes(n) && !st.firebase || st.broken && st.broken.test(n)) { r.writeHead(503); return r.end(); }
+    let t = served(n, real); if (st.patch) t = st.patch(t, n);
+    r.end(t);
   });
   await new Promise(r => srv.listen(0, 'localhost', r));
   const url = `http://localhost:${srv.address().port}/`, browser = await chromium.launch();

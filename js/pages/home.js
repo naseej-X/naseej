@@ -1,0 +1,33 @@
+'use strict';
+/* ================= the day page: squares with what matters now ================= */
+function homeWeek() {
+  const t = todayKey();
+  return weekOf(t).map(k => {
+    const ev = eventsOn(k), tk = tasksOf(k).filter(x => !x.d).length;
+    return `<button type="button" class="hw-d${k === t ? ' is-today' : ''}" data-act="sheet-day" data-k="${k}" data-fk="hw-${k}" aria-haspopup="dialog"><span>${DAY_NAMES[dowOf(k)]}</span><b>${parseKey(k).getDate()}</b>${ev.slice(0, 2).map(o => `<i class="c-${o.ev.color}">${esc(o.ev.title)}${o.ev.allDay ? '' : ' ' + esc(fmtTime(o.ev.start))}</i>`).join('')}${ev.length > 2 || tk ? `<small>${ev.length > 2 ? '+' + (ev.length - 2) : ''}${ev.length > 2 && tk ? tr(" · ") : ''}${tk ? tr("المهام: ") + tk : ''}</small>` : ''}</button>`;
+  }).join('');
+}
+function viewHome() {
+  const t = todayKey(), list = active(), ds = dayStats(t, list, false), open = ds.sched.filter(h => !isDone(h, t)), out = [];
+  const g = goalList().filter(x => !x.doneAt).sort((a, b) => (a.due || '9999') < (b.due || '9999') ? -1 : 1)[0];
+  if (g) { const x = gvInfo(g); out.push(`<button type="button" class="tl tl-goal" data-act="g-open" data-id="${g.id}" data-fk="tl-goal" aria-haspopup="dialog"><span class="tl-m"><small>${tr("هدفك الأقرب")}</small><b class="tl-h">${esc(g.name)}</b><span>${x.txt}</span><small>${x.left}</small></span><span class="tl-jar" style="--th:#F0B43C">${jarSvg('h-' + g.id, x.p)}</span></button>`); }
+  else out.push(`<button type="button" class="tl tl-goal" data-act="g-new" data-fk="tl-goal"><span class="tl-m"><small>${tr("هدفك الأقرب")}</small><b class="tl-h">${tr("حدد هدفك الأول")}</b><small>${tr("اضغط لإضافته")}</small></span><span class="tl-big" aria-hidden="true">🎯</span></button>`);
+  const pr = ds.sched.length ? ds.ratio : 0;
+  out.push(`<section class="tl tl-hab"><button type="button" class="tl-t" data-act="tab" data-v="today" data-fk="tl-hab">${tr("العادات")}</button><div class="tl-r"><button type="button" class="tl-ring" data-act="tab" data-v="today" tabindex="-1" aria-label="${ds.done}${tr(" من ")}${ds.sched.length}"><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="41" class="rg-b"/>${pr ? `<circle cx="50" cy="50" r="41" class="rg-f" stroke-dasharray="${r2(257.6 * pr)} 258" transform="rotate(-90 50 50)"/>` : ''}</svg><b dir="ltr">${ds.done}/${ds.sched.length}</b></button><div class="tl-ic">${open.slice(0, 2).map(h => hvTap(h, t, 'tl-q', `<span aria-hidden="true">${esc(h.icon)}</span>`)).join('') || (ds.sched.length ? '<span class="tl-big" aria-hidden="true">👏</span>' : '')}</div></div></section>`);
+  const ev = asItems().find(x => x.o && !x.done && !x.past);
+  out.push(ev ? `<button type="button" class="tl tl-ev" data-act="ev-edit" data-id="${ev.o.ev.id}" data-occ="${ev.o.occ}" data-fk="tl-ev" aria-haspopup="dialog"><small>${tr("موعدك التالي")}</small><b class="tl-h">${esc(ev.t)}</b><strong>${ev.all ? tr("طوال اليوم") : esc(fmtTime(hm(ev.s)))}</strong><small>${esc(asSub(ev))}</small></button>` : `<button type="button" class="tl tl-ev" data-act="ev-new" data-k="${t}" data-fk="tl-ev" aria-haspopup="dialog"><small>${tr("موعدك التالي")}</small><b class="tl-h">${tr("ما عندك مواعيد")}</b><small>${tr("اضغط لإضافة موعد")}</small></button>`);
+  out.push(`<section class="tl tl-list"><div class="tl-hd"><h2>${tr("العادات")}</h2><button type="button" class="slink" data-act="tab" data-v="today">${tr("الكل")}</button></div>${ds.sched.length ? `<ul class="hv">${ds.sched.slice(0, 5).map(h => HV.sadu(h, t)).join('')}</ul>` : `<p class="note">${list.length ? tr("لا عادات مجدولة اليوم.") : tr("البداية بعادة واحدة صغيرة تكفي.")}</p><button type="button" class="btn btn-ghost btn-sm" data-act="add-habit">${SV.plus}${tr("إضافة عادة")}</button>`}</section>`);
+  const ts = tasksOf(t), dn = ts.filter(x => x.d).length, show = ts.slice().sort((a, b) => (a.d ? 1 : 0) - (b.d ? 1 : 0)).slice(0, 4);
+  out.push(`<section class="tl tl-task"><div class="tl-hd"><h2>${tr("مهام اليوم")}</h2>${ts.length ? `<button type="button" class="slink" data-act="tab" data-v="tasks">${dn}${tr(" من ")}${ts.length}</button>` : ''}</div>${ts.length ? `<ul>${show.map(x => { const y = { ...x, k:t }; return `<li class="${x.d ? 'is-done' : ''}">${tChk(y)}${tName(y)}</li>`; }).join('')}</ul>` : `<p class="note">${tr("ما عندك مهام اليوم.")}</p>`}${ts.length > 4 ? `<button type="button" class="slink" data-act="tab" data-v="tasks">${tr("باقي المهام")}</button>` : ts.length ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-act="tab" data-v="tasks">${SV.plus}${tr("إضافة مهمة")}</button>`}</section>`);
+  const sk = dayStreak();
+  out.push(`<button type="button" class="tl tl-stk" data-act="sheet" data-v="streak" data-fk="tl-stk" aria-haspopup="dialog"><small>${tr("السلسلة")}</small><span><b class="tl-n">${daysAr(sk.run)}</b> <i aria-hidden="true">🔥</i></span></button>`);
+  out.push(`<button type="button" class="tl tl-wk" data-act="tab" data-v="stats" data-fk="tl-wk"><small>${tr("هذا الأسبوع")}</small><span class="tl-bars" aria-hidden="true">${weekOf(t).map(k => { const d = k <= t ? dayStats(k, list) : { ratio:0 }; return `<span><i style="height:${Math.max(6, Math.round(d.ratio * 100))}%" class="${k === t ? 'is-t' : k > t ? 'is-f' : ''}"></i><em>${DAY_INIT[dowOf(k)]}</em></span>`; }).join('')}</span></button>`);
+  const z = bzGet(), c = bzCur(z);
+  out.push(`<button type="button" class="tl tl-bz" data-act="bz-home" data-fk="tl-bz"><span class="tl-m"><small>${tr("منطقة البناء")}</small><b class="tl-h">${c ? BZN[c] : tr("كمّلت المملكة!")}</b>${c ? `${bzBar(bzB(c, z).s / bzNeed(c))}<small>${BS && BS.pid === S.pid ? tr("عندك جلسة واقفة") : bzB(c, z).s ? tr("باقي ") + bzDur(bzNeed(c) - bzB(c, z).s) : tr("ركّز ") + bzDur(bzNeed(c)) + tr(" وابنِه")}</small>` : ''}</span>${lazy('build', () => bzPic(c || 'tower'), '')}</button>`);
+  out.push(`<section class="tl tl-7"><h2>${tr("أسبوعك")}</h2><div class="hw">${homeWeek()}</div></section>`);
+  return `<div class="home">${out.join('')}</div>`;
+}
+function viewMore() {
+  const z = bzGet(), act = goalList().filter(x => !x.doneAt).length;
+  return `<section class="pane"><h1 class="h2">${IS_EN ? 'More' : 'المزيد'}</h1><div class="more">${[['goals', tr("الأهداف"), act ? tr("الأهداف الجارية: ") + act : tr("حدد هدفك الأول"), 'm1'], ['build', tr("منطقة البناء"), `${tr("بنيت ")}${bzCount(z)}${tr(" من ")}${BZK.length}`, 'm2'], ['stats', tr("الإحصائيات"), tr("أداؤك وتقاريرك"), 'm3'], ['profile', tr("الإعدادات"), tr("المظهر والأشكال والحساب"), 'm4']].map(([id, n, d, c]) => `<button type="button" class="tl tl-${c}" data-act="tab" data-v="${id}" data-fk="more-${id}">${TAB_ICON[id]}<b class="tl-h">${n}</b><small>${d}</small></button>`).join('')}</div></section>`;
+}

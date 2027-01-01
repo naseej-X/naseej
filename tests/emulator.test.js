@@ -3,11 +3,9 @@
 const {start,checks,until}=require('./lib'),{spawn}=require('child_process'),net=require('net'),path=require('path');
 if(!process.env.FS_JAR){console.log('emulator: not run, FS_JAR is not set');process.exit()}
 (async()=>{const T=checks('emulator');const e=spawn('java',['-jar',process.env.FS_JAR,'--port','8099','--rules',path.join(__dirname,'..','firestore.rules')],{stdio:'ignore'});await until(()=>new Promise(r=>{const s=net.connect(8099,'localhost',()=>{s.end();r(true)}).on('error',()=>r(false))}),20000);
-const w=await start({real:true});w.st.patch=s=>s.replace('/* ================= boot ================= */',`window.__user=uid=>{FB.fs.useEmulator('localhost',8099,{mockUserToken:{sub:uid}});FB.user=null;onUser({uid,email:uid+'@x.co',metadata:{}})};
-/* ================= boot ================= */`);
-const open=async uid=>{const p=await w.device({go:false,bypassCSP:true});p.on('console',m=>/rror/.test(m.type())&&!/ERR_FAILED/.test(m.text())&&console.log('C',m.text().slice(0,200)));await p.goto(w.url);await p.waitForTimeout(400);
+const w=await start({real:true});const open=async uid=>{const p=await w.device({go:false,bypassCSP:true});p.on('console',m=>/rror/.test(m.type())&&!/ERR_FAILED/.test(m.text())&&console.log('C',m.text().slice(0,200)));await p.goto(w.url);await p.waitForTimeout(400);
 T('real files load',await p.evaluate(()=>firebase.SDK_VERSION)==='12.19.0');
-await until(()=>p.evaluate(()=>S.sync.mode==='auth'));await p.waitForTimeout(600);await p.evaluate(uid=>{window.__user(uid)},uid);return p};
+await until(()=>p.evaluate(()=>S.sync.mode==='auth'));await p.waitForTimeout(600);await p.evaluate(uid=>{FB.fs.useEmulator('localhost',8099,{mockUserToken:{sub:uid}});FB.user=null;onUser({uid,email:uid+'@x.co',metadata:{}})},uid);return p};
 const a=await open('u-a');const say=p=>p.evaluate(()=>({mode:S.sync.mode,why:S.sync.reason,load:S.sync.loading,uns:[...C.unsynced],fail:[...C.failed],hab:S.habits.map(h=>h.name).join(),log:S.logs}));
 await until(()=>a.evaluate(()=>S.sync.mode==='cloud'&&!S.sync.loading),12000);
 await a.evaluate(()=>{S.ui.ob=null;S.all.main=normSlot({profile:{name:'نورة'},habits:[{id:'h1',name:'قراءة'},{id:'h2',name:'مشي'},{id:'h3',name:'ماء'}]});setActive('main');persistIds(docIdsOf('main'));render()});

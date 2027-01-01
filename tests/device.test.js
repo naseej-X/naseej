@@ -40,14 +40,15 @@ const lang = process.argv[2] || 'ar', shots = process.argv[3];
   /* ----- without internet ----- */
   st.db.clear(); st.ver.clear(); seed(st);
   const s = await dev({ user:'u-a', serviceWorkers:'allow' });
-  T('ready for offline', await until(() => s.evaluate(async () => !!(await navigator.serviceWorker.getRegistration() || {}).active && (await (await caches.open((await caches.keys())[0])).keys()).length >= 8), 8000));
+  T('ready for offline', await until(() => s.evaluate(async () => !!(await navigator.serviceWorker.getRegistration() || {}).active && (await (await caches.open((await caches.keys()).find(k => /^naseej-v-/.test(k)))).keys()).length >= 55 && !!await caches.match('lib/firebase-12.19.0/firebase-auth-compat.js', { ignoreSearch:true })), 8000));
   await s.reload(); await s.waitForTimeout(300); st.up = false; await s.context().setOffline(true); await s.reload(); await s.waitForTimeout(500);
   T('opens with no internet', await s.evaluate(() => S.profile && S.profile.name === 'نورة' && S.habits.length === 3));
+  for (const t of ['build', 'tasks', 'calendar', 'profile', 'home']) { await tab(s, t); await until(() => s.evaluate(() => !document.querySelector('.lz'))); T('offline part: ' + t, await s.evaluate(() => !document.querySelector('.lz') && document.querySelector('#view').innerText.length > 60)); }
   await s.evaluate(() => { setVal('2026-12-15', 'h1', 1); render(); }); if (shots) await s.screenshot({ path:path.join(shots, `offline-${lang}.png`) });
   await s.reload(); await s.waitForTimeout(500); T('edit kept after closing', await s.evaluate(() => getVal('2026-12-15', 'h1') === 1));
   st.up = true; await s.context().setOffline(false);
   T('and saved when back', await until(() => (((st.db.get(P + 'log-2026-12') || { days:{} }).days)['2026-12-15'] || {}).h1 === 1, 8000));
-  st.patch = x => x.replace('<title>', '<meta name="t-new"><title>'); await s.reload(); T('a new version shows at once', !!await s.$('meta[name="t-new"]')); st.patch = null;
+  st.patch = (x, n) => n !== 'index.html' ? x : x.toString().replace('<title>', '<meta name="t-new"><title>'); await s.reload(); T('a new version shows at once', !!await s.$('meta[name="t-new"]')); st.patch = null;
 
   /* ----- protection ----- */
   const c = await dev({}); const hit = await c.evaluate(async () => {
@@ -60,6 +61,16 @@ const lang = process.argv[2] || 'ar', shots = process.argv[3];
   const sent = await w.browser.newContext(), d = await sent.newPage(); await d.route('http://127.0.0.1:*/**', r => r.fulfill({ body:'got ' + r.request().postData() })); await d.goto(w.url + 'desktop.html');
   await d.evaluate(() => { const f = document.createElement('form'); f.method = 'POST'; f.action = 'http://127.0.0.1:5555/'; f.innerHTML = '<input name="state" value="1">'; document.body.append(f); f.submit(); });
   T('the Windows program still gets its sign-in', await until(async () => /got state=1/.test(await d.content().catch(() => ''))));
+
+  /* ----- parts ----- */
+  const one = async (x, f) => { st.asked = []; const p = await dev(x); await f(p); await p.close(); };
+  await one({ user:'u-a' }, async p => { await until(() => p.evaluate(() => S.profile && !S.sync.loading)); T('English only for English', st.asked.includes('lang/en.js') === (lang === 'en')); T('account service for accounts', st.asked.some(f => /firebase/.test(f)));
+    T('the first page is light', !st.asked.some(f => /assistant\/(reply|understand)|shapes\/(tasks|previews|calendar)/.test(f)), st.asked);
+    await p.click('[data-fk="asb"]'); T('assistant opens when asked', await until(() => p.evaluate(() => !!document.querySelector('#as-in')))); await p.keyboard.press('Escape');
+    await tab(p, 'tasks'); T('tasks', await until(() => p.evaluate(() => READY.tasks && !document.querySelector('.lz')))); });
+  await one({}, async p => { await p.evaluate(() => localStorage.setItem('naseej.guest', '1')); st.asked = []; await p.reload(); await p.waitForTimeout(3200); T('a guest does not fetch the account service', !st.asked.some(f => /firebase/.test(f)) && st.asked.some(f => /assistant\/reply/.test(f)), st.asked); });
+  st.broken = /shapes\/calendar/; await one({ user:'u-a' }, async p => { await until(() => p.evaluate(() => S.profile && !S.sync.loading)); await p.evaluate(() => { S.profile.cv = CV_IDS[1]; S.ui.tab = 'calendar'; render(); }); T('a part that fails says so', await until(() => p.evaluate(() => { const e = document.querySelector('.lz'); return e && !/…/.test(e.textContent); })) && await p.evaluate(() => !!document.querySelector('.tabs'))); st.broken = null; await tab(p, 'home'); await tab(p, 'calendar'); T('and opens on the next try', await until(() => p.evaluate(() => !document.querySelector('.lz')))); });
+  st.patch = (x, n) => n === 'js/pages/goals.js' ? x + '\nwindow.__evil = 1;' : x; await one({}, async p => { T('a changed file is refused', await p.evaluate(() => !window.__evil && !!document.querySelector('#load-err'))); p.errs.length = 0; }); st.patch = null;
 
   /* ----- keyboard ----- */
   const k = await dev({ user:'u-a', vp:{ width:1280, height:800 } });
