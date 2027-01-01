@@ -189,7 +189,7 @@ Object.defineProperty(S, 'profile', { get: () => slot().profile, set: v => { slo
 Object.defineProperty(S, 'habits', { get: () => slot().habits, set: v => { slot().habits = v; } });
 Object.defineProperty(S, 'logs', { get: () => slot().logs, set: v => { slot().logs = v; } });
 const C = { db:null, uid:null, dl:null, dirty:new Set(), inflight:new Set(), failed:new Set(), unsynced:new Set(), srv:new Map(), base:new Map(), seen:new Map(), off:null, timer:0 };
-const VERSION = '2.0';
+const VERSION = '2.1';
 const LS_PREFIX = 'naseej.v1:';
 const LS_ACTIVE = 'naseej.active:';
 const LS_THEME = 'naseej.theme';

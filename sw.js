@@ -2,9 +2,9 @@
 /* Opening without internet. Each version of the site is kept whole, in its own box: either all its files are here or none,
    so old and new never mix. The newest page is always asked for first; the kept one is used when there is no answer.
    No personal data goes through here: that is kept by the page itself. The lists are written by tools/stamp.js */
-const BUILD = 'bd9eccddf45e';
+const BUILD = '64e8d12ce320';
 const MAIN = {
-  '':'P3pr6i+KJbNkDFJ2cNQoRYUSe2spNaPEYA3T2bXWCeY=',
+  '':'YNCDuIeYt5sVV0p+ImSp2cDxjUyye61hDi/P1FVQVaM=',
   'privacy.html':'yTXjTwKrN+P3PYFa3fgx0/jDn0Prp4S4JNghXZyaiZQ=',
   'privacy-en.html':'UFWie+U1IIYmvY8KviTC0ns5JgU77CGQyzgtxtOYeCI=',
   'manifest.json':'b8oIwyvbTvTGtUPstpBRC0ModqJuLZ5zyOQ7xg6bw6M=',
@@ -23,7 +23,7 @@ const MAIN = {
   'css/build.css?v=ZQX8zXJz7P':'ZQX8zXJz7Pt3aYAJtVtgFKL+fsVohDVUvQzI+59WrE8=',
   'js/load.js?v=DghhpnUyAV':'DghhpnUyAVIhkifh7b5LIkbOgQjDOUTkKBH8NXzVswI=',
   'js/core/lang.js?v=eQPRRyzc05':'eQPRRyz/c05EYi++roMxVZtTxD7ZPQOxFjU3MZ+cclw=',
-  'js/core/base.js?v=jBB3T43gK0':'jBB3+T43gK0f7dsS1r7LR0I9qx86AUKacIRJPVgfmIE=',
+  'js/core/base.js?v=sGN1CSuUmA':'sGN1CSuUmADcQ71N+juXty8oiciuuugokxbRLc/kbW0=',
   'js/core/data.js?v=QAQ97JjuRF':'QAQ97JjuR/FvAPvbWZHviUh2j6iUY/3g7Yy5HEU2vD8=',
   'js/core/sync.js?v=OJqURLzuzG':'OJqURLzuzGzqByj2tadsNrlhJV3JrcAuuAO3BMtvDv8=',
   'js/core/theme.js?v=Y5mFSBWGOS':'Y5mFSBWGOSavQLyCyPvSqukz0PWxtFAypyXJWQrnw/0=',
