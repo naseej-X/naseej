@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-2cpxCZJYrnsGH5Ft4UcoaVbHhwgcfaaoM6gsbCA7P8c=' https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://apis.google.com https://script.google.com https://script.googleusercontent.com https://fonts.gstatic.com; frame-src https://nacej-6ed23.firebaseapp.com https://accounts.google.com https://apis.google.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action http://127.0.0.1:*; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -27,8 +28,8 @@ button:focus-visible{outline:3px solid #E8A52B;outline-offset:3px}#m{min-height:
 <button id="g" type="button" disabled>الدخول بحساب Google</button>
 <p id="m" role="status"></p>
 </main>
-<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth-compat.js"></script>
+<script src="lib/firebase-12.19.0/firebase-app-compat.js"></script>
+<script src="lib/firebase-12.19.0/firebase-auth-compat.js"></script>
 <script>
 (function () {
   const q = new URLSearchParams(location.search), en = q.get('lang') === 'en', port = +q.get('port'), state = q.get('state') || '';

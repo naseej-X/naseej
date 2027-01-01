@@ -1,0 +1,16 @@
+// قواعد حماية قاعدة بيانات نسيج. المكان الفعلي: Firebase Console > Firestore Database > Rules
+// أي تغيير هنا لا يعمل إلا بعد نشره هناك.
+// ملاحظة: size() هنا تعد الحقول ولا تقيس الحجم. الحد الفعلي لحجم المستند هو حد Firestore نفسه (1 ميجا).
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/data/{docId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.size() < 900000;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

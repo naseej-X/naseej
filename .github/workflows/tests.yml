@@ -1,0 +1,30 @@
+name: tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Get the Firestore emulator
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/fs.jar" https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.20.2.jar
+          echo "4a117fc297b1441eac1b7756e80442e86ef88865b9e3caf6f59eabf83da574f8  $RUNNER_TEMP/fs.jar" | sha256sum -c -
+          echo "FS_JAR=$RUNNER_TEMP/fs.jar" >> "$GITHUB_ENV"
+      - name: Get the browser
+        working-directory: tests
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Test
+        working-directory: tests
+        run: npm test
