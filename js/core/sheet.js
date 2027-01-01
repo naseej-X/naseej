@@ -1,20 +1,21 @@
 'use strict';
 /* ================= shared sheet: task details, view picker, streak, month report ================= */
 let SH = null;
-function openSheet(o) { SH = o; renderSheet(true); const d = $('#dlg-sheet'); if (!d.open) d.showModal(); }
+function openSheet(o) { SH = o; renderSheet(true); const d = $('#dlg-sheet'); if (SH && !d.open) d.showModal(); }
 function closeSheet() { asVoiceStop(); const d = $('#dlg-sheet'); if (d.open) d.close(); SH = null; }
 function renderSheet(force) {
   const d = $('#dlg-sheet');
   if (!SH || !S.profile) { if (d.open) d.close(); return; }
   const ae = document.activeElement, inD = d.contains(ae);
   if (!force && inD && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
-  const r = SH.t === 'task' ? sheetTask() : SH.t === 'shape' ? [SHAPES[SH.s].name, shPicker(SH.s)] : SH.t === 'habit' ? sheetHabit() : SH.t === 'goal' ? sheetGoal() : SH.t === 'day' ? sheetDay() : SH.t === 'mon' ? sheetMon() : SH.t === 'asst' ? lazy('assistant', () => sheetAsst(), [tr("لحظة"), lzBox()]) : SH.t === 'pray' ? sheetPray() : SH.t === 'bz' ? lazy('build', () => sheetBz(), [tr("لحظة"), lzBox()]) : SH.t === 'bzshop' ? lazy('build', () => sheetBzShop(), [tr("لحظة"), lzBox()]) : SH.t === 'streak' ? sheetStreak() : sheetPeriod();
+  const r = SH.t === 'task' ? sheetTask() : SH.t === 'shape' ? [SHAPES[SH.s].name, shPicker(SH.s)] : SH.t === 'habit' ? sheetHabit() : SH.t === 'goal' ? sheetGoal() : SH.t === 'day' ? sheetDay() : SH.t === 'mon' ? sheetMon() : SH.t === 'asst' ? lazy('assistant', () => sheetAsst(), [tr("لحظة"), lzBox()]) : SH.t === 'pray' ? sheetPray() : SH.t === 'bz' ? lazy('build', () => sheetBz(), [tr("لحظة"), lzBox()]) : SH.t === 'bzshop' ? lazy('build', () => sheetBzShop(), [tr("لحظة"), lzBox()]) : SH.t === 'streak' ? sheetStreak() : SH.t === 'srch' ? sheetSearch() : SH.t === 'share' ? sheetShare() : sheetPeriod();
   if (!r) { closeSheet(); return; }
   const mv = d.open && MVSH === SH.t + (SH.id || '') ? mvSnap(d) : null, b0 = d.querySelector('.sheet-body'), top = b0 ? b0.scrollTop : 0, fk = inD && ae.dataset ? ae.dataset.fk : null;
   d.innerHTML = `<div class="sheet"><header class="sheet-head"><h2 id="sh-title">${r[0]}</h2><button type="button" class="ibtn" data-act="sheet-close" aria-label="${tr("إغلاق")}">${SV.close}</button></header><div class="sheet-body">${r[1]}</div>${r[2] ? `<footer class="sheet-foot">${r[2]}</footer>` : ''}</div>`;
   d.querySelector('.sheet-body').scrollTop = top;
   if (fk) { const e = d.querySelector(`[data-fk="${CSS.escape(fk)}"]`); if (e) e.focus({ preventScroll:true }); }
   MVSH = SH.t + (SH.id || '');
+  if (SH.t === 'share') scDraw();
   mvPlay(d, mv);
 }
 let MVSH = '';

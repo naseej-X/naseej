@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, '..');
 const CSS = ['base', 'settings', 'lists', 'themes', 'goals', 'extras', 'task-views', 'more', 'shapes', 'assistant', 'home', 'build'].map(x => `css/${x}.css`);
 /* the order matters: a file may use what was defined in the files before it while it loads */
 const CORE = ['core/lang', 'core/base', 'core/data', 'core/sync', 'core/theme', 'pages/shell', 'pages/stats', 'pages/settings', 'pages/start', 'pages/tasks', 'shapes/shapes', 'assistant/bar',
-  'core/sheet', 'core/extras', 'pages/reports', 'pages/goals', 'pages/side', 'core/prayer', 'pages/badges', 'pages/timer', 'pages/calendar', 'core/reminders', 'build/list', 'pages/home',
+  'core/sheet', 'core/extras', 'pages/reports', 'pages/goals', 'pages/side', 'core/prayer', 'pages/badges', 'pages/search', 'pages/timer', 'pages/calendar', 'core/reminders', 'build/list', 'pages/home',
   'core/render', 'core/actions', 'core/cloud', 'core/events', 'core/boot'].map(x => `js/${x}.js`);
 /* fetched when needed: need('build') */
 const PARTS = {
@@ -14,7 +14,7 @@ const PARTS = {
   firebase: ['app', 'auth', 'firestore'].map(x => `lib/firebase-12.19.0/firebase-${x}-compat.js`),
   build: ['js/build/art.js', 'js/build/view.js'],
   assistant: ['js/assistant/understand.js', 'js/assistant/reply.js', 'js/assistant/voice.js'],
-  tasks: ['js/shapes/tasks.js'], cal: ['js/shapes/calendar.js'], shapes: ['js/shapes/previews.js']
+  tasks: ['js/shapes/tasks.js'], cal: ['js/shapes/calendar.js'], shapes: ['js/shapes/previews.js'], share: ['js/pages/share.js']
 };
 const POLICY = form => ["default-src 'none'", "script-src 'self' https://apis.google.com", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", 'font-src https://fonts.gstatic.com', "img-src 'self' data: blob:",
   "connect-src 'self' https://*.googleapis.com https://apis.google.com https://script.google.com https://script.googleusercontent.com https://fonts.gstatic.com",

@@ -84,7 +84,7 @@ function bzBuy(id) {
 const BZ_LEN = [15, 30, 45, 60];
 function bzFocusList() {
   const t = todayKey();
-  return active().filter(h => isSched(h, t) && !isDone(h, t)).map(h => ({ v:'h|' + h.id, t:`${h.icon} ${h.name}` })).concat(tasksOf(t).filter(x => !x.d).map(x => ({ v:'t|' + x.id, t:'📝 ' + x.t })));
+  return active().filter(h => isOpen(h, t)).map(h => ({ v:'h|' + h.id, t:`${h.icon} ${h.name}` })).concat(tasksOf(t).filter(x => !x.d).map(x => ({ v:'t|' + x.id, t:'📝 ' + x.t })));
 }
 function sheetBz() {
   const k = SH.k, b = bzB(k), left = bzNeed(k) - b.s, L = bzFocusList(), f = SH.f || '', len = SH.len || 30, real = Math.min(len * 60, left);

@@ -7,7 +7,7 @@ function viewShell() {
   const tabs = [['home',tr("اليوم")], ['goals',tr("الأهداف"),1], ['today',tr("العادات")], ['tasks',tr("المهام")], ['calendar',tr("التقويم")], ['build',tr("منطقة البناء"),1], ['stats',tr("الإحصائيات"),1], ['profile',tr("الإعدادات"),1], ['more',IS_EN ? 'More' : 'المزيد',2]];
   const at = S.ui.tab, on = id => at === id || (id === 'more' && ['goals', 'build', 'stats', 'profile'].includes(at)), t = todayKey(), hij = S.profile.hijri && F_HIJRI ? fmtK(F_HIJRI, t) : '';
   const p = S.profile;
-  return `<button type="button" class="skip" data-act="skip">${tr("تخطَّ إلى المحتوى")}</button><header class="top${at === 'home' ? ' is-home' : ''}"><div class="top-start"><div class="brand">${LOGO}<span class="brand-txt">${tr("نسيج")}</span></div><button type="button" class="lang-b" data-act="lang" data-v="${IS_EN ? 'ar' : 'en'}" data-fk="lang-b" lang="${IS_EN ? 'ar' : 'en'}" aria-label="${IS_EN ? tr("العربية") : 'English'}">${IS_EN ? tr("ع") : 'EN'}</button><button type="button" class="pchip" data-act="profiles" data-fk="pchip" aria-haspopup="dialog" aria-label="${esc(tr("البروفايل الحالي: ") + p.name + tr(". تبديل البروفايلات وتعديلها وإضافتها"))}">${avatarHtml(p.avatar, 'av-s')}<span class="pchip-name">${esc(p.name)}</span>${SV.chev}</button></div>${streakChip()}<div class="status" id="status"></div>${at === 'home' ? `<div class="top-day"><h1>${tr("يومك")}</h1><p class="note">${fmtK(F_DAY, t)}${hij ? tr("، ") + hij : ''}</p></div>` : ''}</header><div class="sband${at === 'home' ? '' : ' is-s'}" aria-hidden="true"></div>
+  return `<button type="button" class="skip" data-act="skip">${tr("تخطَّ إلى المحتوى")}</button><header class="top${at === 'home' ? ' is-home' : ''}"><div class="top-start"><div class="brand">${LOGO}<span class="brand-txt">${tr("نسيج")}</span></div><button type="button" class="lang-b" data-act="lang" data-v="${IS_EN ? 'ar' : 'en'}" data-fk="lang-b" lang="${IS_EN ? 'ar' : 'en'}" aria-label="${IS_EN ? tr("العربية") : 'English'}">${IS_EN ? tr("ع") : 'EN'}</button><button type="button" class="pchip" data-act="profiles" data-fk="pchip" aria-haspopup="dialog" aria-label="${esc(tr("البروفايل الحالي: ") + p.name + tr(". تبديل البروفايلات وتعديلها وإضافتها"))}">${avatarHtml(p.avatar, 'av-s')}<span class="pchip-name">${esc(p.name)}</span>${SV.chev}</button></div><button type="button" class="srch-b" data-act="search" data-fk="srch-b" aria-haspopup="dialog" aria-label="${tr("بحث")}">${SV.find}</button>${streakChip()}<div class="status" id="status"></div>${at === 'home' ? `<div class="top-day"><h1>${tr("يومك")}</h1><p class="note">${fmtK(F_DAY, t)}${hij ? tr("، ") + hij : ''}</p></div>` : ''}</header><div class="sband${at === 'home' ? '' : ' is-s'}" aria-hidden="true"></div>
   <nav class="tabs" aria-label="${tr("الأقسام")}">${tabs.map(([id, nm, w]) => `<button type="button" class="tab${w ? w === 2 ? ' t-m' : ' t-w' : ''}" data-act="tab" data-v="${id}" data-fk="tab-${id}"${on(id) ? ' aria-current="page"' : ''}>${TAB_ICON[id === 'today' ? 'habits' : id]}<span>${nm}</span></button>`).join('')}</nav>
   <main class="view" id="view">${viewTab()}${ownerFooter()}</main>${asBar()}`;
 }
@@ -35,6 +35,7 @@ function viewToday() {
   const complete = ds.n > 0 && ds.done === ds.n;
   let cap = '';
   if (ds.n) cap = complete ? (isT ? tr("اكتمل نسيج اليوم") : tr("اكتمل نسيج هذا اليوم")) : (isT ? tr("أنجزت ") : tr("أُنجز ")) + ds.done + tr(" من ") + ds.n;
+  const shown = list.filter(x => canDo(x, k));
   const ordered = TIMES.flatMap(([id]) => ds.sched.filter(x => x.time === id));
   const items = ordered.map(x => ({ id:x.id, color:x.color, f:fracOf(x, k) }))
     .concat(tasks.map(x => ({ id:'task-' + x.id, color:'kohl', f:x.d ? 1 : 0 })));
@@ -56,10 +57,10 @@ function viewToday() {
     html += `<div class="rest-on"><span class="rest-ico" aria-hidden="true">${r[2]}</span><div><b>${r[1]}</b><p class="note">${tr("لا تُحسب العادات في هذا اليوم، وتبقى سلاسلك محفوظة.")}</p></div><button type="button" class="btn btn-ghost btn-sm" data-act="rest-off" data-fk="rest-off">${tr("إلغاء")}</button></div>`;
   } else if (!list.length) {
     html += `<div class="empty"><p>${tr("البداية بعادة واحدة صغيرة تكفي.")}</p><button type="button" class="btn btn-primary" data-act="add-habit">${SV.plus}${tr("إضافة عادة")}</button></div>`;
-  } else if (!ds.sched.length) {
+  } else if (!shown.length) {
     html += `<div class="empty"><p>${isT ? tr("لا عادات مجدولة اليوم.") : tr("لا عادات مجدولة في هذا اليوم.")}</p></div>`;
   } else {
-    const groups = TIMES.map(([id, nm]) => ({ nm, items: ordered.filter(x => x.time === id) })).filter(g => g.items.length);
+    const groups = TIMES.map(([id, nm]) => ({ nm, items: shown.filter(x => x.time === id) })).filter(g => g.items.length);
     html += habitsBody(groups, k);
   }
   if (list.length) html += `<div class="row-btns" style="margin-top:14px"><button type="button" class="btn btn-ghost btn-sm" data-act="go-manage" data-fk="go-manage">${tr("تعديل العادات أو إضافتها")}</button>${rest ? '' : ("<button type=\"button\" class=\"btn btn-ghost btn-sm\" data-act=\"rest\" data-fk=\"rest\">" + tr("🌴 يوم راحة أو عذر") + "</button>")}</div>`;
@@ -163,6 +164,7 @@ function weekReview(off) {
   return { a, b, rate, prev, best, worst, tasks, full, bestDay, rests, mood: moods.length ? moods.reduce((x, y) => x + y, 0) / moods.length : null };
 }
 function weekReviewHtml(off, head) {
+  const share = `<div class="row-btns">${shareBtn('week', `data-off="${off}"`)}</div>`;
   const w = weekReview(off);
   if (w.rate == null) return `<p class="note">${tr("لا بيانات كافية لهذا الأسبوع.")}</p>`;
   const d = w.prev == null ? null : Math.round((w.rate - w.prev) * 100);
@@ -178,7 +180,7 @@ function weekReviewHtml(off, head) {
   if (w.rests) li.push(`<li><span aria-hidden="true">🌴</span>${tr("أيام راحة: ")}<b>${w.rests}</b></li>`);
   return `${head || ''}<p class="wrev-range note">${esc(fmtK(F_DATE, w.a))} – ${esc(fmtK(F_DATE, w.b))}</p>
     <div class="wrev-big"><b>${pct(w.rate)}</b><span class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${dTxt}</span></div>
-    <ul class="wrev-l">${li.join('')}</ul>`;
+    <ul class="wrev-l">${li.join('')}</ul>${share}`;
 }
 const wrKey = a => 'naseej.wr.' + S.pid + '.' + a;
 function weekReviewCard() {

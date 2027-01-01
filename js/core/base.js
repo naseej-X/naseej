@@ -116,6 +116,13 @@ function daysAr(n) {
 }
 const orderDays = ws => Array.from({length:7}, (_, i) => (ws + i) % 7);
 const curWeekStart = () => S.profile ? (S.profile.weekStart || 0) : (S.ui.ob ? S.ui.ob.weekStart : 0);
+function weeksAr(n) {
+  if (n === 1) return tr("أسبوع واحد");
+  if (n === 2) return tr("أسبوعان");
+  const r = n % 100;
+  return n + (r >= 3 && r <= 10 || IS_EN ? tr(" أسابيع") : r >= 11 ? ' أسبوعاً' : ' أسبوع');
+}
+const timesWk = n => IS_EN ? (n === 1 ? 'Once' : n === 2 ? 'Twice' : n + ' times') + ' a week' : (n === 1 ? 'مرة' : n === 2 ? 'مرتان' : n + ' مرات') + ' في الأسبوع';
 function schedText(days) {
   const s = [...new Set(days)].sort((a, b) => a - b);
   const j = s.join(',');
@@ -126,7 +133,7 @@ function schedText(days) {
   return orderDays(curWeekStart()).filter(d => s.includes(d)).map(d => DAY_NAMES[d]).join(tr("، "));
 }
 function habitMeta(h) {
-  const parts = [schedText(h.days || ALL)];
+  const parts = [h.wk ? timesWk(h.wk) : schedText(h.days || ALL)];
   if (h.time && h.time !== 'any' && !h.pray) parts.push(TIME_NAME[h.time]);
   if (h.kind === 'count') parts.push((tr("الهدف ") + (h.target || 1) + ' ' + (h.unit || '')).trim());
   if (h.pray) parts.push(prayRelText(h.pray, h.poff));
@@ -149,6 +156,7 @@ const TAB_ICON = {
   profile:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M18.4 5.6l-1.9 1.9M7.5 16.5l-1.9 1.9"/><circle cx="12" cy="12" r="6.4"/></svg>'
 };
 const SV = {
+  find:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   prev:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>',
   next:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>',
   plus:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>',
@@ -189,7 +197,7 @@ Object.defineProperty(S, 'profile', { get: () => slot().profile, set: v => { slo
 Object.defineProperty(S, 'habits', { get: () => slot().habits, set: v => { slot().habits = v; } });
 Object.defineProperty(S, 'logs', { get: () => slot().logs, set: v => { slot().logs = v; } });
 const C = { db:null, uid:null, dl:null, dirty:new Set(), inflight:new Set(), failed:new Set(), unsynced:new Set(), srv:new Map(), base:new Map(), seen:new Map(), off:null, timer:0 };
-const VERSION = '2.1';
+const VERSION = '2.2';
 const LS_PREFIX = 'naseej.v1:';
 const LS_ACTIVE = 'naseej.active:';
 const LS_THEME = 'naseej.theme';

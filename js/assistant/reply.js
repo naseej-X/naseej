@@ -59,14 +59,14 @@ function asRange(n) {
   if (has(/(?:ال)?ايام (?:الجايه|القادمه)|هاليومين|(?:ال)?يومين (?:الجايه|القادمين)|coming days/)) return [t, addDays(t, 2), tr("الأيام القادمة")];
   return null;
 }
-const asLeft = () => { const t = todayKey(); return active().filter(h => isSched(h, t) && !isDone(h, t)); };
+const asLeft = () => { const t = todayKey(); return active().filter(h => isOpen(h, t)); };
 const asLate = () => { const t = todayKey(); return allTasks().filter(x => !x.d && x.k < t && !x.rid); };
 /* clashing events, a streak about to stop, a goal behind its plan: at most three lines */
 function asNotices() {
   const t = todayKey(), out = [];
   for (let i = 0; i < 3 && !out.length; i++) { const k = addDays(t, i), L = eventsOn(k).filter(o => !o.ev.allDay && (i || mins(o.ev.end) > nowMin())); for (let a = 0; a < L.length && !out.length; a++) for (let b = a + 1; b < L.length; b++) if (L[b].ev.start < L[a].ev.end && L[a].ev.start < L[b].ev.end) { out.push(`⚠️ ${asDay(k)}: ${asQt(L[a].ev.title)}${tr(" يتعارض مع ")}${asQt(L[b].ev.title)}`); break; } }
-  const h = asLeft().map(x => [x, streakOf(x)]).filter(x => x[1] >= 3).sort((a, b) => b[1] - a[1])[0];
-  if (h && nowMin() >= 960) out.push(`🔥 ${tr("سلسلة ")}${asQt(h[0].name)}${tr(" وصلت ")}${daysAr(h[1])}${tr("، سجّلها قبل ما ينتهي اليوم.")}`);
+  const h = asLeft().filter(x => isSched(x, todayKey())).map(x => [x, streakOf(x)]).filter(x => x[1] >= 3).sort((a, b) => streakLen(...b) - streakLen(...a))[0];
+  if (h && nowMin() >= 960) out.push(`🔥 ${tr("سلسلة ")}${asQt(h[0].name)}${tr(" وصلت ")}${streakTxt(...h)}${tr("، سجّلها قبل ما ينتهي اليوم.")}`);
   const g = goalList().find(x => { if (x.doneAt || !x.due) return false; const p = goalPace(x, goalProg(x)); return p && !p.ok && p.left >= 0; });
   if (g) out.push(`🎯 ${tr("هدف ")}${asQt(g.name)}${tr(" متأخر عن خطته، ")}${daysLeftText(goalPace(g, goalProg(g)).left)}.`);
   return out;
@@ -78,7 +78,7 @@ function asBrief(k) {
   if (T.length) L.push(`📝 ${tr("مهام باقية: ")}${asJoin(T.slice(0, 4).map(x => x.t))}${T.length > 4 ? ` +${T.length - 4}` : ''}`);
   if (Q.length) L.push(`⏳ ${tr("مهام متأخرة: ")}${Q.length}`);
   if (H.length) L.push(`🌱 ${tr("عادات باقية: ")}${asJoin(H.slice(0, 5).map(x => x.name))}${H.length > 5 ? ` +${H.length - 5}` : ''}`);
-  else if (k === t && active().some(h => isSched(h, t))) L.push(tr("🌱 كل عاداتك اليوم مكتملة 👏"));
+  else if (k === t && active().some(h => canDo(h, t))) L.push(tr("🌱 كل عاداتك اليوم مكتملة 👏"));
   if (eve) { const F = eventsOn(d).map(o => o.ev.title + (o.ev.allDay ? '' : ' ' + fmtTime(o.ev.start))).concat(tasksOf(d).filter(x => !x.d).map(x => x.t)); L.push(`🌙 ${tr("بكرة: ")}${F.length ? asJoin(F.slice(0, 5)) : tr("ما عندك شيء")}`); }
   return L.join('\n') || tr("يومك فاضي، ما عندك مواعيد ولا مهام 🌤️");
 }
@@ -406,7 +406,7 @@ function asLogHabit(h, k, v) {
   asTx(() => { setVal(k, h.id, n); });
   AS.last = { ty:'hb', id:h.id }; fx('one');
   const st = streakOf(h);
-  return { t:`${asOk()}${tr("سجّلت ")}${asQt(h.name)}${h.kind === 'count' ? `: ${fmtNum(n)}/${targetOf(h)} ${h.unit}` : ''}${k === todayKey() ? '' : ' ' + asDay(k)} ✓${isDone(h, k) && st > 1 ? `\n🔥 ${tr("سلسلتك ")}${daysAr(st)}` : ''}`, btns:[asUndoBtn()], in:'habit' };
+  return { t:`${asOk()}${tr("سجّلت ")}${asQt(h.name)}${h.kind === 'count' ? `: ${fmtNum(n)}/${targetOf(h)} ${h.unit}` : ''}${k === todayKey() ? '' : ' ' + asDay(k)} ✓${isDone(h, k) && st > 1 ? `\n🔥 ${tr("سلسلتك ")}${streakTxt(h, st)}` : ''}`, btns:[asUndoBtn()], in:'habit' };
 }
 function asDoneTask(it) {
   asTx(() => { if (it.k === 'ib') { const t = todayKey(), x = findTask('ib', it.id), id = taskMoveTo('ib', it.id, t); if (x) setTasks(t, tasksOf(t).map(y => ({ ...y, ...(y.id === id ? { d:1 } : {}) }))); } else setTasks(it.k, tasksOf(it.k).map(y => ({ ...y, ...(y.id === it.id ? { d:1 } : {}) }))); });
@@ -578,11 +578,11 @@ function asReply0(txt) {
   /* habits */
   const isQ = qm || AS_Q.test(n) || (!AS_ADDV.test(n) && W(/وش|ايش|هل|(?:كل |جميع )?(?:ال)?(?:مواعيد|فعاليات|احداث|اجتماعات)|اي وقت|اي يوم|في اي|اذا عندي|اذا فيه|اي شي|اي حاجه|ولا لا|ام لا|من سيحضر/));
   if (W(/(?:ال|ل|لل)?(?:عاده|عادات|عاداتي|عادتي)|habits?/) && (isQ || /^(عاداتي|العادات|عادات|my habits|habits)/.test(n))) {
-    const t = todayKey(), H = asLeft(), all = active().filter(h => isSched(h, t));
-    if (W(/ستريك|سلسله|سلسلتي|streak/)) { const B = active().map(h => [h, streakOf(h)]).sort((a, b) => b[1] - a[1]).slice(0, 5); return { t:B.map(x => `• ${x[0].name}: ${daysAr(x[1])}`).join('\n') || tr("ما عندك عادات."), in:'habits' }; }
+    const t = todayKey(), H = asLeft(), all = active().filter(h => canDo(h, t));
+    if (W(/ستريك|سلسله|سلسلتي|streak/)) { const B = active().map(h => [h, streakOf(h)]).sort((a, b) => streakLen(...b) - streakLen(...a)).slice(0, 5); return { t:B.map(x => `• ${x[0].name}: ${streakTxt(...x)}`).join('\n') || tr("ما عندك عادات."), in:'habits' }; }
     return { t:!all.length ? tr("ما عندك عادات اليوم.") : H.length ? `${tr("باقي لك ")}${H.length}${tr(" من ")}${all.length}:\n${H.map(h => `• ${h.icon} ${h.name}${h.kind === 'count' ? ` ${fmtNum(getVal(t, h.id))}/${targetOf(h)}` : ''}`).join('\n')}` : tr("كل عاداتك اليوم مكتملة 👏"), btns:H.slice(0, 3).map(h => asBtn('✓ ' + h.name, () => asLogHabit(h, t))), in:'habits' };
   }
-  if (W(/ستريك|سلسله|سلسلتي|streak/)) { const x = asFind(asKeys(s).filter(w => !/^(كم|وش|ستريك|سلسله|سلسلتي|streak|how|what|long|is)$/.test(w)), { hb:1 }, .6)[0], d = dayStreak(); return { t:x ? `${asQt(x.h.name)}: ${daysAr(streakOf(x.h))} 🔥` : `${tr("سلسلة أيامك ")}${daysAr(d.run)} 🔥`, in:'habits' }; }
+  if (W(/ستريك|سلسله|سلسلتي|streak/)) { const x = asFind(asKeys(s).filter(w => !/^(كم|وش|ستريك|سلسله|سلسلتي|streak|how|what|long|is)$/.test(w)), { hb:1 }, .6)[0], d = dayStreak(); return { t:x ? `${asQt(x.h.name)}: ${streakTxt(x.h, streakOf(x.h))} 🔥` : `${tr("سلسلة أيامك ")}${daysAr(d.run)} 🔥`, in:'habits' }; }
   /* goals */
   const gw = W(/(?:ال|ل|لل|ب)?(?:هدف|هدفي|اهداف|اهدافي)|goals?/);
   if (gw && (isQ || /^(اهدافي|الاهداف|هدفي|my goals?|goals)/.test(n)) && !AS_ADDV.test(n)) return asGoals(n);
@@ -653,7 +653,7 @@ function asReply0(txt) {
     if (!e.dk && e.m == null && !e.rep) {
       if (R && !asKeys(e.title).filter(x => !/^(الاسبوع|اسبوع|الشهر|شهر|هذا)$/.test(x)).length) return { t:asListRange(R[0], R[1], R[2]), in:'list' };
       const H = asFind(e.title, { hb:1 }, .85)[0], G = asFind(e.title, { gl:1 }, .85)[0];
-      if (H) return { t:`${H.h.icon} ${H.h.name}: ${isDone(H.h, todayKey()) ? tr("مكتملة اليوم ✓") : tr("باقية اليوم")}${tr("، ")}${tr("السلسلة ")}${daysAr(streakOf(H.h))}`, btns:isDone(H.h, todayKey()) ? null : [asBtn(tr("سجّلها"), () => asLogHabit(H.h, todayKey()))], in:'habits' };
+      if (H) return { t:`${H.h.icon} ${H.h.name}: ${isDone(H.h, todayKey()) ? tr("مكتملة اليوم ✓") : tr("باقية اليوم")}${tr("، ")}${tr("السلسلة ")}${streakTxt(H.h, streakOf(H.h))}`, btns:isDone(H.h, todayKey()) ? null : [asBtn(tr("سجّلها"), () => asLogHabit(H.h, todayKey()))], in:'habits' };
       if (G) return asGoals(G.t);
       if (e.title && AS_EVW.test(arNorm(e.title)) && e.title.split(' ').length < 7) return asNew(e);
       if (e.title && e.title.split(' ').length < 7) AS.pend = { need:'when', e };

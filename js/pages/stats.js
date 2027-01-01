@@ -120,14 +120,14 @@ function viewStats() {
   const pc = rate == null ? '—' : Math.round(rate * 100) + tr("٪");
   let sums;
   if (selH) {
-    sums = [[pc, tr("نسبة الإنجاز في هذا الشهر")], [`${perfect}${tr(" من ")}${schedDays}`, tr("أيام الإنجاز")], [daysAr(streakOf(selH)), tr("السلسلة الحالية")]];
+    sums = [[pc, tr("نسبة الإنجاز في هذا الشهر")], [`${perfect}${tr(" من ")}${schedDays}`, tr("أيام الإنجاز")], [streakTxt(selH, streakOf(selH)), tr("السلسلة الحالية")]];
   } else if (isTasks) {
     sums = [[pc, tr("نسبة إنجاز المهام في هذا الشهر")], [`${td}${tr(" من ")}${tn}`, tr("مهام منجزة")], [String(tdays), tr("أيام فيها مهام")]];
   } else {
     let best = null;
-    list.forEach(h => { const s = streakOf(h); if (!best || s > best.s) best = { s, h }; });
+    list.forEach(h => { const s = streakOf(h); if (!best || streakLen(h, s) > streakLen(best.h, best.s)) best = { s, h }; });
     sums = [[pc, tr("نسبة الإنجاز في هذا الشهر (عادات ومهام)")], [`${perfect}${tr(" من ")}${schedDays}`, tr("أيام مكتملة")],
-      tn ? [`${td}${tr(" من ")}${tn}`, tr("مهام منجزة هذا الشهر")] : [best && best.s ? daysAr(best.s) : '0', tr("أطول سلسلة حالية"), best && best.s ? `${esc(best.h.icon)} ${esc(best.h.name)}` : '']];
+      tn ? [`${td}${tr(" من ")}${tn}`, tr("مهام منجزة هذا الشهر")] : [best && best.s ? streakTxt(best.h, best.s) : '0', tr("أطول سلسلة حالية"), best && best.s ? `${esc(best.h.icon)} ${esc(best.h.name)}` : '']];
   }
   const thread = selH ? selH.color : (isTasks ? 'kohl' : 'madder');
   return `<section class="pane">

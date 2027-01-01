@@ -26,18 +26,19 @@ function streakChip() {
   const s = dayStreak();
   return `<button type="button" class="stk${s.today ? ' is-on' : ''}" data-act="sheet" data-v="streak" data-fk="stk" aria-haspopup="dialog" aria-label="${esc(tr("سلسلة الأيام: ") + daysAr(s.run) + tr("، الرقع: ") + s.patches)}">${SV.flame}<b>${s.run}</b>${s.patches ? `<span class="stk-p">🧵${s.patches}</span>` : ''}</button>`;
 }
+const shareBtn = (c, x) => `<button type="button" class="btn btn-ghost" data-act="share" data-c="${c}" data-fk="share-${c}" ${x || ''} aria-haspopup="dialog">${tr("شارك")}</button>`;
 function sheetStreak() {
   const s = dayStreak(), t = todayKey(), days = Array.from({ length:14 }, (_, i) => addDays(t, i - 13)), nx = 7 - s.run % 7;
   const nm = { on:tr("محسوب"), patch:tr("أنقذته رقعة"), miss:tr("فائت"), rest:tr("يوم راحة") };
   return [tr("سلسلة الأيام"), `<div class="stk-big${s.today ? ' is-on' : ''}">${SV.flame}<b>${daysAr(s.run)}</b><span>${s.today ? tr("يومك محسوب اليوم 👏") : s.run ? tr("أنجز عادة واحدة اليوم لتستمر السلسلة.") : tr("أنجز عادة واحدة اليوم لتبدأ سلسلتك.")}</span></div>
     <div class="sums sums--2 c-saffron"><div class="sum"><b>${daysAr(s.best)}</b><span>${tr("أطول سلسلة")}</span></div><div class="sum"><b>${s.patches}/3 🧵</b><span>${s.patches < 3 ? `${tr("الرقعة القادمة بعد ")}${daysAr(nx)}` : tr("وصلت إلى أعلى عدد من الرقع")}</span></div></div>
     <ol class="stk-d">${days.map(k => { const m = s.marks[k] || ''; return `<li class="m-${m || 'none'}" title="${esc(fmtK(F_DATE, k) + (nm[m] ? tr("، ") + nm[m] : ''))}"><i>${m === 'on' ? '✓' : m === 'patch' ? '🧵' : m === 'rest' ? '🌴' : m === 'miss' ? '✕' : ''}</i><span>${parseKey(k).getDate()}</span></li>`; }).join('')}</ol>
-    <ul class="stk-r"><li>${tr("يُحسب اليوم إذا أنجزت عادة واحدة على الأقل.")}</li><li>${tr("كل 7 أيام متصلة تكسبك رقعة، وتُستخدم تلقائياً إذا فاتك يوم.")}</li><li>${tr("أيام الراحة والأيام بلا عادات لا تكسر السلسلة.")}</li><li>${tr("الرقع تحمي سلسلة الأيام هذه، ولكل عادة سلسلتها الخاصة.")}</li></ul>`];
+    <ul class="stk-r"><li>${tr("يُحسب اليوم إذا أنجزت عادة واحدة على الأقل.")}</li><li>${tr("كل 7 أيام متصلة تكسبك رقعة، وتُستخدم تلقائياً إذا فاتك يوم.")}</li><li>${tr("أيام الراحة والأيام بلا عادات لا تكسر السلسلة.")}</li><li>${tr("الرقع تحمي سلسلة الأيام هذه، ولكل عادة سلسلتها الخاصة.")}</li></ul>`, s.run ? shareBtn('days') : ''];
 }
 /* a habit kept up until its last planned day, which was missed: today decides whether it is missed twice */
 function missedOnce(h) {
   const t = todayKey();
-  if (!isSched(h, t) || isDone(h, t)) return false;
+  if (isWk(h) || !isSched(h, t) || isDone(h, t)) return false;
   let k = t, seen = 0;
   for (let g = 0; g < 21; g++) {
     k = addDays(k, -1);

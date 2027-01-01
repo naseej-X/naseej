@@ -74,6 +74,14 @@ function plantSvg(s, c, done) {
   const top = r2(Math.max(0, y - 20));
   return `<svg viewBox="0 ${top} 100 ${r2(126 - top)}" aria-hidden="true" focusable="false"><path d="M50 96V${y}" stroke="#5C7330" stroke-width="3"/>${l}${f}<path d="M32 95h36l-5 26H37z" fill="#C1571F"/><path d="M29 92h42v8H29z" fill="#D96B32"/>${done ? '<text x="50" y="116" text-anchor="middle" font-size="14" fill="#fff">✓</text>' : ''}</svg>`;
 }
+/* a habit asked for a number of times a week: the ring is the week, and the squares show which days */
+function hvWeek(h, k) {
+  const w = wkInfo(h, k), n = w.done.length, left = w.need - n, t = todayKey(), must = k === t && left > 0 && !isDone(h, k) && wkDue(h, k), st = streakOf(h);
+  const txt = left <= 0 ? w.need ? tr("اكتمل الأسبوع 🎉") : tr("أسبوع راحة") : must ? tr("سوّها اليوم عشان يكمل أسبوعك") : left === 1 ? tr("باقي مرة وحدة") : left === 2 ? tr("باقي مرتين") : `${tr("باقي ")}${left}${tr(" مرات")}`;
+  const L = 251.3, f = w.need ? Math.min(1, n / w.need) : 1;
+  const days = w.D.map(d => `<li class="${isDone(h, d) ? 'on' : d < h.start ? 'off' : restOf(d) ? 'rest' : ''}${d === k ? ' is-k' : ''}"><span>${DAY_SHORT[dowOf(d)]}</span><i>${isDone(h, d) ? '✓' : ''}</i></li>`).join('');
+  return `<li data-di="${h.id}" class="hv-wk c-${h.color}"><div class="wk-h"><div class="wk-r" role="img" aria-label="${n}${tr(" من ")}${w.need}"><svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><circle cx="48" cy="48" r="40" class="rg-b"/>${f ? `<circle cx="48" cy="48" r="40" class="rg-f" stroke-dasharray="${r2(L * f)} ${L}" transform="rotate(-90 48 48)"/>` : ''}</svg><b aria-hidden="true" dir="ltr">${n}/${w.need}</b></div><div class="wk-n">${hvName(h)}<small class="${must ? 'risk-t' : ''}">${txt}</small>${st || h.kind === 'count' ? `<small>${hvCnt(h, k)}${st && h.kind === 'count' ? ' · ' : ''}${st ? `<span class="streak">${SV.flame}${weeksAr(st)}</span>` : ''}</small>` : ''}</div>${hvChk(h, k)}</div><ul class="wk-d" aria-hidden="true">${days}</ul></li>`;
+}
 const HV = {
   sadu: (h, k) => {
     const cells = Array.from({ length:19 }, (_, i) => { const d = addDays(k, i - 19); return `<i class="${!isSched(h, d) ? 'off' : isDone(h, d) ? 'on' : fracOf(h, d) > 0 ? 'mid' : ''}"></i>`; }).join('');
@@ -121,7 +129,12 @@ const HV_ALL = {
   }
 };
 const HV_HINT = { sadu:tr("المعيّن الأخير هو اليوم، اضغطه لتنسج عقدته. واضغط الاسم للتفاصيل."), rings:tr("الحلقة لليوم، والنقاط لآخر 7 أيام."), garden:tr("إنجازك يسقيها، وتزهر بعد 7 أيام متصلة."), hive:tr("اضغط الخلية لتمتلئ بلونها."), arcs:tr("قوس لكل عادة، يمتد مع التزامك هذا الشهر."), beads:tr("كل يوم متصل خرزة، حتى تكتمل المسبحة."), stars:tr("كل عادة نجمة، تنجزها فتضيء سماءك."), stamps:tr("كل يوم متصل ختم، والعاشر مكافأة.") };
-function habitsBody(groups, k) {
+function habitsBody(all, k) {
+  const wk = all.flatMap(g => g.items.filter(isWk)), groups = all.map(g => ({ ...g, items:g.items.filter(h => !isWk(h)) })).filter(g => g.items.length);
+  const week = wk.length ? `<div class="groups">${groups.length ? `<h2 class="ghead">${tr("هدف أسبوعي")}</h2>` : ''}<ul class="hv hv--wk">${wk.map(h => hvWeek(h, k)).join('')}</ul></div>` : '';
+  return (groups.length ? habitsList(groups, k) : '') + week;
+}
+function habitsList(groups, k) {
   const v = shCur('hv'), heads = groups.length > 1;
   if (v === 'list') return `<div class="groups">${groups.map(g => `${heads ? `<h2 class="ghead">${g.nm}</h2>` : ''}<ul class="hlist">${g.items.map(x => habitRow(x, k)).join('')}</ul>`).join('')}</div>`;
   const hold = groups.some(g => g.items.length > 1) ? tr("اضغط مطولاً على العادة ثم اسحبها لترتيبها.") : '', hint = `<p class="note hv-hint">${HV_HINT[v]}${HV_ALL[v] ? '' : ' ' + hold}</p>`;
@@ -132,7 +145,7 @@ function sheetHabit() {
   const h = active().find(x => x.id === SH.id);
   if (!h) return null;
   const k = S.ui.day, t = todayKey(), a = addDays(t, -29), r = rangeRate([h], a, t, false);
-  return [`${esc(h.icon)} ${esc(h.name)}`, `<p class="note">${esc(fmtK(F_DAY, k))}</p><ul class="hlist">${habitRow(h, k)}</ul><div class="sums c-${h.color}" style="margin-top:14px"><div class="sum"><b>${daysAr(streakOf(h))}</b><span>${tr("السلسلة الحالية")}</span></div><div class="sum"><b>${daysAr(bestStreakOf(h))}</b><span>${tr("أطول سلسلة")}</span></div><div class="sum"><b>${r == null ? '—' : pct(r)}</b><span>${tr("آخر 30 يوماً")}</span></div></div>`, `<button type="button" class="btn btn-ghost" data-act="hv-edit" data-id="${h.id}">${tr("تعديل")}</button>`];
+  return [`${esc(h.icon)} ${esc(h.name)}`, `<p class="note">${esc(fmtK(F_DAY, k))}</p>${isWk(h) ? `<ul class="hv">${hvWeek(h, k)}</ul>` : `<ul class="hlist">${habitRow(h, k)}</ul>`}<div class="sums c-${h.color}" style="margin-top:14px"><div class="sum"><b>${streakTxt(h, streakOf(h))}</b><span>${tr("السلسلة الحالية")}</span></div><div class="sum"><b>${streakTxt(h, bestStreakOf(h))}</b><span>${tr("أطول سلسلة")}</span></div><div class="sum"><b>${r == null ? '—' : pct(r)}</b><span>${tr("آخر 30 يوماً")}</span></div></div>`, `${streakOf(h) ? shareBtn('habit', `data-id="${h.id}"`) : ''}<button type="button" class="btn btn-ghost" data-act="hv-edit" data-id="${h.id}">${tr("تعديل")}</button>`];
 }
 
 /* ----- goals ----- */
@@ -184,7 +197,7 @@ const GV = {
   moon: l => `<div class="gmo">${l.map(g => { const x = gvInfo(g); return gvBtn(g, 'gmn', `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${pvC(50, 50, 47, '#FFF3D0', 'opacity=".07"')}${moonSvg(50, 50, 38, x.pr.p)}</svg>${gvNm(g)}<small>${x.p}${tr("٪ · ")}${x.left}</small>`); }).join('')}</div>`
 };
 const goalsBody = l => shCur('gv') === 'cards' ? `<div class="ggrid">${l.map(goalCard).join('')}</div>` : `<div class="gv">${GV[shCur('gv')](l)}</div>`;
-function sheetGoal() { const g = goalList().find(x => x.id === SH.id); return g ? [tr("تفاصيل الهدف"), `<div class="gv-sh">${goalCard(g)}</div>`] : null; }
+function sheetGoal() { const g = goalList().find(x => x.id === SH.id); return g ? [tr("تفاصيل الهدف"), `<div class="gv-sh">${goalCard(g)}</div>`, g.doneAt ? shareBtn('goal', `data-id="${g.id}"`) : ''] : null; }
 
 /* ----- calendar ----- */
 const WHEEL = ['#6C8EBF', '#5F8FB8', '#5E9A7E', '#6E9B45', '#9A9430', '#B98A22', '#CC7A2E', '#C9622F', '#B5533F', '#9C4C38', '#74608A', '#A8292B'];

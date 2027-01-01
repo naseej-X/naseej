@@ -12,7 +12,7 @@
 @media (max-width:1099px){
   .top{max-width:none;background:var(--hd);color:var(--hdi);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding:calc(12px + env(safe-area-inset-top,0px)) 18px 12px;flex-wrap:wrap}
   .top-day{display:block;flex:1 0 100%}:root:not([data-skin]) .status.is-local i{background:#8FB0E6}
-  :root:not([data-skin]) .top :is(.pchip,.lang-b,.stk,.status){background:#ffffff17;border-color:transparent;color:#fff}
+  :root:not([data-skin]) .top :is(.pchip,.lang-b,.stk,.status,.srch-b){background:#ffffff17;border-color:transparent;color:#fff}
   :root:not([data-skin]) .top :is(.pchip .ic,.stk b){color:#fff}:root:not([data-skin]) .top .stk.is-on{color:#F0B43C}
   :root:not([data-skin]) .top .logo-e{fill:#2A211F}:root:not([data-skin]) .top .logo-a{fill:#C23A3C}:root:not([data-skin]) .top .logo-m{fill:#FFFBF5}
 }

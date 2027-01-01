@@ -32,7 +32,7 @@ function badgeStats() {
     const ds = dayStats(k);
     if (ds.n && ds.done === ds.n) st.full++;
   }
-  S.habits.forEach(h => { const b = bestStreakOf(h); if (b > st.streak) st.streak = b; });
+  S.habits.forEach(h => { const b = streakLen(h, bestStreakOf(h)); if (b > st.streak) st.streak = b; });
   return st;
 }
 const badgeKey = () => 'naseej.badges.' + (C.uid || 'local') + '.' + S.pid;

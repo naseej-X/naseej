@@ -14,9 +14,9 @@ function todayEventsHtml(k) {
   return `<ul class="se-list">${evs.slice(0, 5).map(o => `<li class="c-${o.ev.color}"><span class="se-t">${o.ev.allDay ? tr("طوال اليوم") : esc(fmtTime(o.ev.start))}</span><span class="se-n">${esc(o.ev.title)}</span></li>`).join('')}</ul>${evs.length > 5 ? `<p class="note">${'\u0648'}${evs.length - 5}${tr(" مواعيد أخرى.")}</p>` : ''}`;
 }
 function topStreaksHtml() {
-  const rows = active().map(h => [h, streakOf(h)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const rows = active().map(h => [h, streakOf(h)]).filter(x => x[1] > 0).sort((a, b) => streakLen(...b) - streakLen(...a)).slice(0, 4);
   if (!rows.length) return ("<p class=\"note\">" + tr("أنجز عادة اليوم لتبدأ سلسلتك الأولى.") + "</p>");
-  return `<ul class="ss-list">${rows.map(([h, n]) => `<li><span aria-hidden="true">${esc(h.icon)}</span><span class="ss-n">${esc(h.name)}</span><b>${SV.flame}${daysAr(n)}</b></li>`).join('')}</ul>`;
+  return `<ul class="ss-list">${rows.map(([h, n]) => `<li><span aria-hidden="true">${esc(h.icon)}</span><span class="ss-n">${esc(h.name)}</span><b>${SV.flame}${streakTxt(h, n)}</b></li>`).join('')}</ul>`;
 }
 function habitsSide(k) {
   return `<div class="side-extra">

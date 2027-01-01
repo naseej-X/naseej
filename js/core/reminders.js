@@ -22,7 +22,7 @@ function checkReminders() {
   let changed = false;
   active().forEach(h => {
     const pm = habitPrayMin(h, k);
-    if ((!h.remind && pm == null) || !isSched(h, k) || isDone(h, k)) return;
+    if ((!h.remind && pm == null) || !isOpen(h, k)) return;
     const rm = pm != null ? pm : mins(h.remind), key = S.pid + ':' + h.id;
     if (nm < rm || nm > rm + 120 || sent.ids.includes(key)) return;
     sent.ids.push(key); changed = true;

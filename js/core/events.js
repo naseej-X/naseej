@@ -53,6 +53,12 @@ document.addEventListener('click', e => {
     case 'as-mic': asMic(); break;
     case 'as-help': asHelpSet(v === 'yes'); render(); renderSheet(true); toast(v === 'yes' ? tr("شكراً، هذا يساعدنا نطوّر المساعد") : tr("تمام، ما راح نرسل شي")); break;
     case 'as-mode': setAsMode(v); break;
+    case 'search': openSearch(); break;
+    case 'sr-all': SH.all = v; renderSheet(true); break;
+    case 'share': { const o = { t:'share', c:el.dataset.c, id:el.dataset.id || '', off:+el.dataset.off || 0 }; withPart('share', () => openSheet(o)); break; }
+    case 'sc-name': SH.anon = !!v; renderSheet(true); break;
+    case 'sc-save': scOut(false); break;
+    case 'sc-send': scOut(true); break;
     case 'sheet-close': closeSheet(); break;
     case 'mr-hide': try { localStorage.setItem(mrKey(v), '1'); } catch (x) {} render(); break;
     case 'tk-open': openSheet({ t:'task', k:el.dataset.k, id:el.dataset.id }); break;
@@ -127,13 +133,15 @@ document.addEventListener('click', e => {
     case 'hd-kind': if (HD) { HD.h.kind = v; if (v === 'count' && !(+HD.h.target >= 2)) HD.h.target = 8; renderHD(el); } break;
     case 'hd-days': if (HD) { HD.h.days = v === 'all' ? [...ALL] : v === 'work' ? [...WORK] : [5, 6]; renderHD(el); } break;
     case 'hd-day': if (HD) { const dd = +v, s = new Set(HD.h.days); if (s.has(dd)) s.delete(dd); else s.add(dd); HD.h.days = [...s].sort((x, y) => x - y); renderHD(el); } break;
+    case 'hd-wk': if (HD) { HD.h.wk = +v && (HD.h.wk || +v); HD.h.days = [...ALL]; renderHD(el); } break;
+    case 'hd-wkn': if (HD) { HD.h.wk = Math.min(6, Math.max(1, HD.h.wk + +v)); renderHD(el); } break;
     case 'hd-time': if (HD) { HD.h.time = v; renderHD(el); } break;
     case 'hd-pray': if (HD) { HD.h.pray = v; if (v) { HD.h.time = ({ fajr:'morning', dhuhr:'noon', asr:'noon', maghrib:'evening', isha:'evening' })[v]; if (HD.h.poff == null) HD.h.poff = 0; } renderHD(el); } break;
     case 'pt-locate': ptLocate(); break;
     case 'pt-asr': ptSave({ ...ptRaw(), asr:v }); render(); break;
     case 'pt-off': ptSave(null); render(); toast(tr("أُوقفت مواقيت الصلاة")); break;
     case 'pt-adj-toggle': S.ui.ptAdj = !el.parentElement.open; break;
-    case 'hd-sugg': if (HD) { const t = PROFILES[+el.dataset.p].habits[+el.dataset.i]; Object.assign(HD.h, { name:t.name, icon:t.icon, color:t.color, kind:t.kind || 'check', target:t.target || 8, unit:t.unit || '', days:[...(t.days || ALL)], time:t.time || 'any' }); renderHD(el); } break;
+    case 'hd-sugg': if (HD) { HD.h.wk = 0; const t = PROFILES[+el.dataset.p].habits[+el.dataset.i]; Object.assign(HD.h, { name:t.name, icon:t.icon, color:t.color, kind:t.kind || 'check', target:t.target || 8, unit:t.unit || '', days:[...(t.days || ALL)], time:t.time || 'any' }); renderHD(el); } break;
     case 'hd-save': saveHabit(); break;
     case 'hd-remind-clear': if (HD) { HD.h.remind = ''; renderHD(el); } break;
     case 'hd-remind-set': if (HD) { HD.h.remind = ({ morning:'07:00', noon:'13:00', evening:'20:00' })[HD.h.time] || '21:00'; renderHD(el); } break;
@@ -206,6 +214,7 @@ document.addEventListener('input', e => {
   else if (id === 'hd-note' && HD) HD.h.note = t.value;
   else if (id === 'hd-remind' && HD) HD.h.remind = RM_RE.test(t.value) ? t.value : '';
   else if (id === 'tq-new') S.ui.tqDraft = t.value;
+  else if (id === 'sr-in' && SH) searchTyped(t.value);
   else if (id === 'as-in' && SH) SH.draft = t.value;
   else if (id === 'tq-time') S.ui.tqTime = t.value;
   else if (id === 'day-note') { notePend = [t.dataset.k, t.value.trim()]; clearTimeout(noteT); noteT = setTimeout(noteFlush, 700); }
@@ -269,10 +278,11 @@ document.addEventListener('keydown', e => {
   else if (id === 'ob-name') { e.preventDefault(); obNext(); }
   else if (id === 'pf-name') { e.preventDefault(); saveProfile(); }
 });
-$('#dlg-habit').addEventListener('close', () => { HD = null; });
-$('#dlg-event').addEventListener('close', () => { ED = null; });
-$('#dlg-goal').addEventListener('close', () => { GD = null; });
-$('#dlg-sheet').addEventListener('close', () => { asVoiceStop(); SH = null; });
+/* the browser reports a closing a moment later; by then the same window may be open again with something new */
+$('#dlg-habit').addEventListener('close', e => { if (e.target.open) return; HD = null; });
+$('#dlg-event').addEventListener('close', e => { if (e.target.open) return; ED = null; });
+$('#dlg-goal').addEventListener('close', e => { if (e.target.open) return; GD = null; });
+$('#dlg-sheet').addEventListener('close', e => { if (e.target.open) return; asVoiceStop(); SH = null; });
 $('#dlg-sheet').addEventListener('click', e => { if (e.target === e.currentTarget) closeSheet(); });
 $('#dlg-timer').addEventListener('close', () => { if (TM && !TM.end && TM.left >= TM.total) { TM = null; tmSave(); } setTimeout(tmTick, 0); });
 $('#dlg-profiles').addEventListener('click', e => { if (e.target === e.currentTarget && !PE) closeProfiles(); });

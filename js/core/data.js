@@ -54,6 +54,8 @@ function normHabit(h) {
   if (!h || typeof h !== 'object' || !h.id || !String(h.name || '').trim()) return null;
   let days = Array.isArray(h.days) ? [...new Set(h.days.map(Number).filter(d => d >= 0 && d <= 6 && Number.isInteger(d)))].sort((a, b) => a - b) : [...ALL];
   if (!days.length) days = [...ALL];
+  const wk = parseInt(h.wk, 10);
+  if (wk >= 1 && wk <= 6) days = [...ALL];
   return {
     id: String(h.id).replace(/[^\w-]/g, '').slice(0, 40) || newId(),
     name: String(h.name).trim().slice(0, 40),
@@ -70,7 +72,8 @@ function normHabit(h) {
     remind: /^([01]\d|2[0-3]):[0-5]\d$/.test(h.remind) ? h.remind : '',
     dur: Math.min(600, Math.max(0, parseInt(h.dur, 10) || 0)),
     pray: PRAYERS.some(x => x[0] === h.pray) ? h.pray : '',
-    poff: Math.min(180, Math.max(-180, parseInt(h.poff, 10) || 0))
+    poff: Math.min(180, Math.max(-180, parseInt(h.poff, 10) || 0)),
+    ...(wk >= 1 && wk <= 6 ? { wk } : {})
   };
 }
 function normLogs(L) {
@@ -157,7 +160,29 @@ function setVal(k, hid, v) {
   if (!Object.keys(m).length) delete S.logs[mk];
   persist(['log-' + mk]);
 }
-const isSched = (h, k) => k >= h.start && h.days.includes(dowOf(k)) && !restOf(k);
+/* A habit with "wk" is done that many times a week, on any days. One of its days counts only when it was done, or when the days left
+   are just enough for the times left. So spare days never lower the rate, and a week that falls short loses exactly what it lacks. */
+const isWk = h => h.wk > 0;
+const WKD = new Map();
+function wkDays(k) {
+  const ws = curWeekStart(), id = ws + k;
+  if (!WKD.has(id)) { const a = addDays(k, -((dowOf(k) - ws + 7) % 7)); WKD.set(id, Array.from({ length:7 }, (_, i) => addDays(a, i))); }
+  return WKD.get(id);
+}
+/* the week of k: open = days it can be done on, done = days it was done, need = times asked for (fewer in a first part-week) */
+function wkInfo(h, k) {
+  const D = wkDays(k), from = D.filter(d => d >= h.start), done = from.filter(d => isDone(h, d)), open = from.filter(d => !restOf(d) || isDone(h, d));
+  return { D, done, open, need:Math.min(open.length, from.length < 7 ? Math.max(1, Math.round(h.wk * from.length / 7)) : h.wk) };
+}
+function wkDue(h, k) {
+  if (isDone(h, k)) return true;
+  const w = wkInfo(h, k), left = w.need - w.done.filter(d => d < k).length;
+  return left > 0 && left >= w.open.filter(d => d >= k).length;
+}
+const canDo = (h, k) => k >= h.start && (isWk(h) || h.days.includes(dowOf(k))) && !restOf(k);
+const isSched = (h, k) => canDo(h, k) && (!isWk(h) || wkDue(h, k));
+/* still waiting to be done on day k */
+const isOpen = (h, k) => { if (!canDo(h, k) || isDone(h, k)) return false; if (!isWk(h)) return true; const w = wkInfo(h, k); return w.done.length < w.need; };
 /* per-day extras stored next to the day's habit values: _r rest/excuse day, _m mood 1-5, _n short note */
 const REST = [['rest',tr("يوم راحة"),'🌴'], ['sick',tr("مرض"),'🤒'], ['travel',tr("سفر"),'✈️'], ['busy',tr("ظرف طارئ"),'⏳']];
 const REST_IDS = REST.map(x => x[0]);
@@ -228,7 +253,22 @@ function normTasks(v, max) {
 }
 function hasAnyTasks() { for (const m of Object.values(S.logs)) for (const d of Object.values(m)) if (d && Array.isArray(d._t) && d._t.length) return true; return false; }
 function firstTaskDay() { let f = null; for (const m of Object.values(S.logs)) for (const [k, d] of Object.entries(m)) if (d && Array.isArray(d._t) && d._t.length && (!f || k < f)) f = k; return f; }
+/* weeks in a row; the current week counts once it is complete, and never breaks the row before it ends */
+function wkStreak(h, best) {
+  const now = wkDays(todayKey())[0];
+  let run = 0, top = 0;
+  for (let a = wkDays(h.start)[0], g = 0; a <= now && g++ < 600; a = addDays(a, 7)) {
+    const w = wkInfo(h, a);
+    if (!w.need) continue;
+    if (w.done.length >= w.need) { if (++run > top) top = run; } else if (a !== now) run = 0;
+  }
+  return best ? top : run;
+}
+const streakTxt = (h, n) => isWk(h) ? weeksAr(n) : daysAr(n);
+/* for comparing habits with each other */
+const streakLen = (h, n) => isWk(h) ? n * 7 : n;
 function streakOf(h) {
+  if (isWk(h)) return wkStreak(h);
   let k = todayKey();
   if (isSched(h, k) && !isDone(h, k)) k = addDays(k, -1);
   let n = 0, guard = 0;
@@ -239,6 +279,7 @@ function streakOf(h) {
   return n;
 }
 function bestStreakOf(h) {
+  if (isWk(h)) return wkStreak(h, true);
   const t = todayKey();
   let k = h.start, run = 0, best = 0, guard = 0;
   while (k <= t && guard++ < 4000) {
