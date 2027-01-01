@@ -1,13 +1,13 @@
 {
   "name": "naseej-desktop",
   "productName": "Naseej",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "private": true,
   "description": "Naseej habit tracker",
   "author": "Abdullah HUDHUD",
   "main": "main.js",
   "scripts": {
-    "setup": "npm ci --os=win32 --cpu=x64 --ignore-scripts && sh get-model.sh",
+    "setup": "npm ci --os=win32 --cpu=x64 --ignore-scripts",
     "dist": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
@@ -22,7 +22,10 @@
       "main.js",
       "preload.js",
       "offline.html",
-      "speech.js"
+      "speech.js",
+      "setup.js",
+      "setup.html",
+      "NOTICE.txt"
     ],
     "electronLanguages": [
       "ar",
@@ -37,7 +40,8 @@
       "perMachine": false,
       "artifactName": "Naseej-Setup.${ext}",
       "shortcutName": "نسيج",
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "include": "installer.nsh"
     },
     "electronFuses": {
       "runAsNode": false,
@@ -46,15 +50,11 @@
       "onlyLoadAppFromAsar": true,
       "enableEmbeddedAsarIntegrityValidation": true
     },
-    "npmRebuild": false,
-    "extraResources": [
-      {
-        "from": "speech-model",
-        "to": "speech-model"
-      }
-    ]
+    "npmRebuild": false
   },
   "dependencies": {
-    "sherpa-onnx-node": "2.0.4"
+    "sherpa-onnx-node": "2.0.4",
+    "tar-stream": "3.3.0",
+    "unbzip2-stream": "1.4.3"
   }
 }

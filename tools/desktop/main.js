@@ -1,6 +1,6 @@
 /* Naseej for Windows: the site in a window of its own. */
-const { app, BrowserWindow, Menu, ipcMain, session, shell, utilityProcess } = require('electron');
-const http = require('http'), crypto = require('crypto'), path = require('path');
+const { app, BrowserWindow, dialog, Menu, ipcMain, session, shell, utilityProcess } = require('electron');
+const fs = require('fs'), http = require('http'), crypto = require('crypto'), path = require('path');
 const ORIGIN = 'https://naseej-x.github.io', SITE = ORIGIN + '/naseej/';
 const ours = u => { try { const x = new URL(u); return x.origin === ORIGIN && x.pathname.startsWith('/naseej/'); } catch (e) { return false; } };
 const outside = u => { try { if (['https:', 'mailto:'].includes(new URL(u).protocol)) shell.openExternal(u); } catch (e) {} };
@@ -38,17 +38,43 @@ function googleSignIn(lang) {
 }
 
 /* ----- speech: the page's microphone goes to speech.js, the words come back. Nothing leaves the computer. ----- */
-let sp = null, mic = false, idle = null;
+const MODEL = () => path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'naseej-speech', 'model');
+const hasModel = () => fs.existsSync(path.join(MODEL(), 'encoder.int8.onnx'));
+let sp = null, mic = false, idle = null, fetching = false;
+/* the first press brings the model, with the person's yes */
+async function fetchModel(en) {
+  if (fetching) { if (bar) bar.focus(); return; }
+  fetching = true;
+  const T = (a, e) => en ? e : a, box = o => win ? dialog.showMessageBox(win, { title:'نسيج', noLink:true, ...o }) : Promise.resolve({ response:1 });
+  const a = await box({ type:'question', message:T('خدمة الصوت تحتاج تنزيل مرة وحدة', 'The voice service needs one download'), detail:T('الحجم 475 ميجا تقريباً، وتاخذ 700 ميجا من جهازك. بعدها المايك يشتغل على طول، وصوتك يبقى داخل جهازك.', 'About 475 MB, taking 700 MB on your computer. After that the microphone works at once, and your voice stays on your computer.'), buttons:[T('نزّل الآن', 'Download now'), T('بعدين', 'Later')], defaultId:0, cancelId:1 });
+  if (a.response !== 0) { fetching = false; return; }
+  const b = bar = new BrowserWindow({ width:420, height:200, resizable:false, minimizable:true, maximizable:false, autoHideMenuBar:true, title:'نسيج', webPreferences:{ contextIsolation:true, sandbox:true } });
+  const run = js => { if (!b.isDestroyed()) b.webContents.executeJavaScript(js).catch(() => {}); };
+  b.removeMenu(); b.on('close', e => { if (fetching) { e.preventDefault(); b.minimize(); } });
+  await b.loadFile(path.join(__dirname, 'setup.html'));
+  if (en) run(`document.documentElement.lang='en';document.documentElement.dir='ltr';t.textContent='Downloading the voice service…';document.querySelector('div:last-of-type').textContent='You can keep using Naseej. Keep the program open until this is done.'`);
+  fs.mkdirSync(path.dirname(MODEL()), { recursive:true });
+  const end = await new Promise(res => {
+    const p = utilityProcess.fork(path.join(__dirname, 'setup.js'), [MODEL()], { serviceName:'Naseej setup' });
+    p.on('message', m => { if (m.type !== 'progress') return res(m); run(`b.style.width='${+m.value}%';p.textContent='${+m.value}%'`); if (win) win.setProgressBar(m.value / 100); });
+    p.on('exit', () => res({ type:'failed' }));
+    win && win.once('closed', () => { p.kill(); res({ type:'failed' }); });
+  });
+  fetching = false; bar = null; if (!b.isDestroyed()) b.destroy(); if (win) win.setProgressBar(-1);
+  if (end.type === 'done') await box({ type:'info', message:T('المايك جاهز', 'The microphone is ready'), detail:T('اضغط زر المايك في المساعد وتكلّم.', "Press the assistant's microphone button and speak."), buttons:[T('تمام', 'OK')] });
+  else await box({ type:'warning', message:T('ما كمل التنزيل', 'The download did not finish'), detail:end.full ? T('المساحة في جهازك ما تكفي. فضّ 1 جيجا وجرّب مرة ثانية.', 'There is not enough space. Free up 1 GB and try again.') : T('تأكد من الإنترنت، واضغط المايك مرة ثانية.', 'Check your connection and press the microphone again.'), buttons:[T('تمام', 'OK')] });
+}
+let bar = null;
 function speech() {
   if (sp) return sp;
-  const p = sp = utilityProcess.fork(path.join(__dirname, 'speech.js'), [], { cwd:app.isPackaged ? path.join(process.resourcesPath, 'speech-model') : path.join(__dirname, 'speech-model'), serviceName:'Naseej speech' });
+  const p = sp = utilityProcess.fork(path.join(__dirname, 'speech.js'), [], { cwd:MODEL(), serviceName:'Naseej speech' });
   p.on('message', m => { if (win) win.webContents.send('speech', m); });
   p.on('exit', () => { if (sp === p) { sp = null; if (win && p.last) win.webContents.send('speech', { id:p.last, type:'error', error:'failed' }); } });
   return p;
 }
 function speechIpc() {
   const from = e => e.senderFrame && !e.senderFrame.parent && ours(e.senderFrame.url);
-  ipcMain.handle('speech-start', (e, id, lang) => { if (!from(e)) throw new Error('not allowed'); clearTimeout(idle); mic = true; const p = speech(); p.last = id; p.postMessage({ type:'start', id, lang }); });
+  ipcMain.handle('speech-start', (e, id, lang) => { if (!from(e)) throw new Error('not allowed'); if (!hasModel()) { fetchModel(lang === 'en'); return 'setup'; } clearTimeout(idle); mic = true; const p = speech(); p.last = id; p.postMessage({ type:'start', id, lang }); });
   ipcMain.on('speech-audio', (e, id, samples) => { if (mic && sp && from(e) && samples instanceof Float32Array) sp.postMessage({ type:'audio', id, samples }); });
   for (const t of ['stop', 'abort']) ipcMain.on('speech-' + t, (e, id) => { if (sp && from(e)) sp.postMessage({ type:t, id }); });
   /* the model takes about a gigabyte of memory, so it is let go after three quiet minutes */

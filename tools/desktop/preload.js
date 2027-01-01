@@ -12,7 +12,7 @@ async function listen(lang, cb) {
   if (L) cancel();
   const l = L = { id:nextId(), cb };
   try {
-    await ipcRenderer.invoke('speech-start', l.id, lang === 'en' ? 'en' : 'ar');
+    if (await ipcRenderer.invoke('speech-start', l.id, lang === 'en' ? 'en' : 'ar') === 'setup') { if (L === l) over('error', 'aborted'); return; }
     const ms = await navigator.mediaDevices.getUserMedia({ audio:{ channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
     l.ms = ms;
     if (L !== l) { l.off = false; close(l); return; }

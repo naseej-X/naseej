@@ -1,4 +1,2 @@
 node_modules/
 dist/
-speech-model/*
-!speech-model/NOTICE.txt
