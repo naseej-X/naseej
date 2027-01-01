@@ -4233,7 +4233,7 @@ function asWhenIs(s, n) {
 /* ----- sentences that were not understood, kept on the device only if the user turned it on ----- */
 /* sentences the assistant missed: sent only after the person agrees, without a name or account, and mailed to us once a day.
    The receiving script is tools/assistant-mail.gs; with no address here the whole feature stays hidden. */
-const AS_HELP_URL = '';
+const AS_HELP_URL = 'https://script.google.com/macros/s/AKfycbxxfhNWNA3ktMI-_ZhxdaSj3sfTE9Yr8oQmTavN2tTTOYDH1IMKqgV2faxdWkz3mMFzkw/exec';
 const AS_HK = AS_KEY + '.help', AS_HQ = AS_KEY + '.helpq';
 const asHelp = () => { try { return localStorage.getItem(AS_HK) || ''; } catch (e) { return ''; } };
 const asHQ = () => { try { const v = JSON.parse(localStorage.getItem(AS_HQ) || '[]'); return Array.isArray(v) ? v.filter(x => x && typeof x.t === 'string') : []; } catch (e) { return []; } };
